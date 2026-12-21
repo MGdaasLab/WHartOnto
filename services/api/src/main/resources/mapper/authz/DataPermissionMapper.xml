@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.authz.mapper.DataPermissionMapper">
+    <select id="findMarkingsByProject" resultType="com.mgdaas.whartonto.authz.model.SecurityMarking">
+        SELECT id, project_id, code, name, description, color, created_by, created_at, updated_at
+        FROM security_marking
+        WHERE project_id = #{projectId}
+        ORDER BY code
+    </select>
+
+    <select id="findGrantsByProjectAndUser" resultType="com.mgdaas.whartonto.authz.model.MemberDataGrant">
+        SELECT id, project_id, user_id, object_type_id, property_id, action_type_id,
+               grant_type, reason, created_by, created_at
+        FROM member_data_grant
+        WHERE project_id = #{projectId}
+          AND user_id = #{userId}
+        ORDER BY created_at, id
+    </select>
+
+    <select id="findClearancesByProjectAndUser" resultType="com.mgdaas.whartonto.authz.model.MemberMarkingClearance">
+        SELECT id, project_id, user_id, marking_id, granted_by, granted_at, reason
+        FROM member_marking_clearance
+        WHERE project_id = #{projectId}
+          AND user_id = #{userId}
+        ORDER BY granted_at, id
+    </select>
+
+    <select id="findPropertyViewDenyCodes" resultType="java.lang.String">
+        SELECT DISTINCT p.code
+        FROM member_data_grant g
+        JOIN ontology_property p ON p.id = g.property_id AND p.project_id = g.project_id
+        WHERE g.project_id = #{projectId}
+          AND g.user_id = #{userId}
+          AND g.grant_type = 'PROPERTY_VIEW_DENY'
+        ORDER BY p.code
+    </select>
+
+    <select id="countMarkingsByProject" resultType="int">
+        SELECT COUNT(*) FROM security_marking WHERE project_id = #{projectId}
+    </select>
+
+    <select id="countGrantsByProject" resultType="int">
+        SELECT COUNT(*) FROM member_data_grant WHERE project_id = #{projectId}
+    </select>
+
+    <select id="countClearancesByProject" resultType="int">
+        SELECT COUNT(*) FROM member_marking_clearance WHERE project_id = #{projectId}
+    </select>
+
+    <select id="findEnabledRulesByType" resultType="com.mgdaas.whartonto.authz.model.MarkingRule">
+        SELECT id, project_id, name, object_type_id, marking_id, condition_json, enabled,
+               created_by, updated_by, created_at, updated_at
+        FROM marking_rule
+        WHERE project_id = #{projectId}
+          AND object_type_id = #{objectTypeId}
+          AND enabled = TRUE
+        ORDER BY created_at, id
+    </select>
+
+    <!-- 规则命中 UPSERT：既有 MANUAL 行不覆盖（守卫 source <> 'MANUAL'）；双方言见下方 h2 变体 -->
+    <insert id="upsertRuleObjectMarking" databaseId="postgresql" parameterType="com.mgdaas.whartonto.authz.model.ObjectMarking">
+        INSERT INTO object_marking (
+            id, project_id, object_record_id, marking_id, source, marking_rule_id, granted_reason, created_by, created_at
+        ) VALUES (
+            #{id}, #{projectId}, #{objectRecordId}, #{markingId}, #{source}, #{markingRuleId}, #{grantedReason}, #{createdBy}, #{createdAt}
+        )
+        ON CONFLICT (object_record_id, marking_id) DO UPDATE
+        SET source = EXCLUDED.source,
+            marking_rule_id = EXCLUDED.marking_rule_id,
+            granted_reason = EXCLUDED.granted_reason
+        WHERE object_marking.source &lt;&gt; 'MANUAL'
+    </insert>
+
+    <insert id="upsertRuleObjectMarking" databaseId="h2" parameterType="com.mgdaas.whartonto.authz.model.ObjectMarking">
+        MERGE INTO object_marking AS target
+        USING (VALUES (
+            #{id}, #{projectId}, #{objectRecordId}, #{markingId}, #{source}, #{markingRuleId}, #{grantedReason}, #{createdBy}, #{createdAt}
+        )) AS source (
+            id, project_id, object_record_id, marking_id, source, marking_rule_id, granted_reason, created_by, created_at
+        )
+        ON target.object_record_id = source.object_record_id AND target.marking_id = source.marking_id
+        WHEN MATCHED AND target.source &lt;&gt; 'MANUAL' THEN UPDATE SET
+            source = source.source,
+            marking_rule_id = source.marking_rule_id,
+            granted_reason = source.granted_reason
+        WHEN NOT MATCHED THEN INSERT (
+            id, project_id, object_record_id, marking_id, source, marking_rule_id, granted_reason, created_by, created_at
+        ) VALUES (
+            source.id, source.project_id, source.object_record_id, source.marking_id, source.source,
+            source.marking_rule_id, source.granted_reason, source.created_by, source.created_at
+        )
+    </insert>
+
+    <!-- 回填计数变体：仅在无既有行时插入（回填幂等语义——既有 MANUAL/RULE 行原样保留，
+         返回插入行数供 applied 口径统计）。双方言见 h2 变体（MERGE 仅 WHEN NOT MATCHED）。 -->
+    <insert id="insertRuleObjectMarkingIfAbsent" databaseId="postgresql" parameterType="com.mgdaas.whartonto.authz.model.ObjectMarking">
+        INSERT INTO object_marking (
+            id, project_id, object_record_id, marking_id, source, marking_rule_id, granted_reason, created_by, created_at
+        ) VALUES (
+            #{id}, #{projectId}, #{objectRecordId}, #{markingId}, #{source}, #{markingRuleId}, #{grantedReason}, #{createdBy}, #{createdAt}
+        )
+        ON CONFLICT (object_record_id, marking_id) DO NOTHING
+    </insert>
+
+    <insert id="insertRuleObjectMarkingIfAbsent" databaseId="h2" parameterType="com.mgdaas.whartonto.authz.model.ObjectMarking">
+        MERGE INTO object_marking AS target
+        USING (VALUES (
+            #{id}, #{projectId}, #{objectRecordId}, #{markingId}, #{source}, #{markingRuleId}, #{grantedReason}, #{createdBy}, #{createdAt}
+        )) AS source (
+            id, project_id, object_record_id, marking_id, source, marking_rule_id, granted_reason, created_by, created_at
+        )
+        ON target.object_record_id = source.object_record_id AND target.marking_id = source.marking_id
+        WHEN NOT MATCHED THEN INSERT (
+            id, project_id, object_record_id, marking_id, source, marking_rule_id, granted_reason, created_by, created_at
+        ) VALUES (
+            source.id, source.project_id, source.object_record_id, source.marking_id, source.source,
+            source.marking_rule_id, source.granted_reason, source.created_by, source.created_at
+        )
+    </insert>
+
+    <!-- ==================== Task 9 管理面 CRUD ==================== -->
+
+    <select id="findMarking" resultType="com.mgdaas.whartonto.authz.model.SecurityMarking">
+        SELECT id, project_id, code, name, description, color, created_by, created_at, updated_at
+        FROM security_marking
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </select>
+
+    <select id="findMarkingByCode" resultType="com.mgdaas.whartonto.authz.model.SecurityMarking">
+        SELECT id, project_id, code, name, description, color, created_by, created_at, updated_at
+        FROM security_marking
+        WHERE project_id = #{projectId}
+          AND code = #{code}
+    </select>
+
+    <insert id="insertMarking" parameterType="com.mgdaas.whartonto.authz.model.SecurityMarking">
+        INSERT INTO security_marking (id, project_id, code, name, description, color, created_by, created_at, updated_at)
+        VALUES (#{id}, #{projectId}, #{code}, #{name}, #{description}, #{color}, #{createdBy}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <update id="updateMarking">
+        UPDATE security_marking
+        SET name = #{name},
+            description = #{description},
+            color = #{color},
+            updated_at = now()
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </update>
+
+    <delete id="deleteMarking">
+        DELETE FROM security_marking
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </delete>
+
+    <select id="countObjectMarkingsByMarking" resultType="int">
+        SELECT COUNT(*) FROM object_marking
+        WHERE project_id = #{projectId} AND marking_id = #{markingId}
+    </select>
+
+    <select id="countRulesByMarking" resultType="int">
+        SELECT COUNT(*) FROM marking_rule
+        WHERE project_id = #{projectId} AND marking_id = #{markingId}
+    </select>
+
+    <!-- PG 侧 member_marking_clearance.marking_id 有 ON DELETE CASCADE；H2 镜像无外键，服务层显式删保证两方言一致 -->
+    <delete id="deleteClearancesByMarking">
+        DELETE FROM member_marking_clearance
+        WHERE project_id = #{projectId} AND marking_id = #{markingId}
+    </delete>
+
+    <select id="findRulesByProject" resultType="com.mgdaas.whartonto.authz.model.MarkingRule">
+        SELECT id, project_id, name, object_type_id, marking_id, condition_json, enabled,
+               created_by, updated_by, created_at, updated_at
+        FROM marking_rule
+        WHERE project_id = #{projectId}
+        ORDER BY created_at, id
+    </select>
+
+    <select id="findRule" resultType="com.mgdaas.whartonto.authz.model.MarkingRule">
+        SELECT id, project_id, name, object_type_id, marking_id, condition_json, enabled,
+               created_by, updated_by, created_at, updated_at
+        FROM marking_rule
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </select>
+
+    <select id="findRuleByName" resultType="com.mgdaas.whartonto.authz.model.MarkingRule">
+        SELECT id, project_id, name, object_type_id, marking_id, condition_json, enabled,
+               created_by, updated_by, created_at, updated_at
+        FROM marking_rule
+        WHERE project_id = #{projectId}
+          AND name = #{name}
+    </select>
+
+    <insert id="insertRule" parameterType="com.mgdaas.whartonto.authz.model.MarkingRule">
+        INSERT INTO marking_rule (
+            id, project_id, name, object_type_id, marking_id, condition_json, enabled,
+            created_by, updated_by, created_at, updated_at
+        ) VALUES (
+            #{id}, #{projectId}, #{name}, #{objectTypeId}, #{markingId},
+            #{conditionJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{enabled}, #{createdBy}, #{updatedBy}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <update id="updateRule">
+        UPDATE marking_rule
+        SET name = #{name},
+            object_type_id = #{objectTypeId},
+            marking_id = #{markingId},
+            condition_json =
+            <choose>
+                <when test="conditionJson != null">
+                    #{conditionJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler}
+                </when>
+                <otherwise>
+                    condition_json
+                </otherwise>
+            </choose>,
+            enabled = #{enabled},
+            updated_at = now()
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </update>
+
+    <delete id="deleteRule">
+        DELETE FROM marking_rule
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </delete>
+
+    <!-- 回填分页：id 游标（管理面遍历全部行，不过滤 deleted 前的历史行可见性；与 RuntimeMapper 的
+         findFunnelCandidatesAfter 同型）。condition_json 之外仅取评估所需列。 -->
+    <select id="findObjectRecordsAfter" resultType="com.mgdaas.whartonto.runtime.model.ObjectRecord">
+        SELECT id, CAST(effective_properties AS VARCHAR) AS effective_properties
+        FROM object_record
+        WHERE project_id = #{projectId}
+          AND object_type_id = #{objectTypeId}
+          AND deleted_at IS NULL
+        <if test="afterId != null">
+          AND id &gt; #{afterId}
+        </if>
+        ORDER BY id
+        LIMIT #{limit}
+    </select>
+
+    <!-- 手动打标 UPSERT：覆盖任意既有行（含 RULE 来源）为 MANUAL；双方言见 databaseId 变体 -->
+    <insert id="upsertManualObjectMarking" databaseId="postgresql" parameterType="com.mgdaas.whartonto.authz.model.ObjectMarking">
+        INSERT INTO object_marking (
+            id, project_id, object_record_id, marking_id, source, marking_rule_id, granted_reason, created_by, created_at
+        ) VALUES (
+            #{id}, #{projectId}, #{objectRecordId}, #{markingId}, 'MANUAL', NULL, #{grantedReason}, #{createdBy}, #{createdAt}
+        )
+        ON CONFLICT (object_record_id, marking_id) DO UPDATE
+        SET source = 'MANUAL',
+            marking_rule_id = NULL,
+            granted_reason = EXCLUDED.granted_reason
+    </insert>
+
+    <insert id="upsertManualObjectMarking" databaseId="h2" parameterType="com.mgdaas.whartonto.authz.model.ObjectMarking">
+        MERGE INTO object_marking AS target
+        USING (VALUES (
+            #{id}, #{projectId}, #{objectRecordId}, #{markingId}, 'MANUAL', NULL, #{grantedReason}, #{createdBy}, #{createdAt}
+        )) AS source (
+            id, project_id, object_record_id, marking_id, source, marking_rule_id, granted_reason, created_by, created_at
+        )
+        ON target.object_record_id = source.object_record_id AND target.marking_id = source.marking_id
+        WHEN MATCHED THEN UPDATE SET
+            source = 'MANUAL',
+            marking_rule_id = NULL,
+            granted_reason = source.granted_reason
+        WHEN NOT MATCHED THEN INSERT (
+            id, project_id, object_record_id, marking_id, source, marking_rule_id, granted_reason, created_by, created_at
+        ) VALUES (
+            source.id, source.project_id, source.object_record_id, source.marking_id, 'MANUAL',
+            NULL, source.granted_reason, source.created_by, source.created_at
+        )
+    </insert>
+
+    <delete id="deleteObjectMarking">
+        DELETE FROM object_marking
+        WHERE project_id = #{projectId}
+          AND object_record_id = #{objectRecordId}
+          AND marking_id = #{markingId}
+    </delete>
+
+    <select id="findGrantsByProject" resultType="com.mgdaas.whartonto.authz.model.MemberDataGrant">
+        SELECT id, project_id, user_id, object_type_id, property_id, action_type_id,
+               grant_type, reason, created_by, created_at
+        FROM member_data_grant
+        WHERE project_id = #{projectId}
+        ORDER BY user_id, created_at, id
+    </select>
+
+    <select id="findClearancesByProject" resultType="com.mgdaas.whartonto.authz.model.MemberMarkingClearance">
+        SELECT id, project_id, user_id, marking_id, granted_by, granted_at, reason
+        FROM member_marking_clearance
+        WHERE project_id = #{projectId}
+        ORDER BY user_id, granted_at, id
+    </select>
+
+    <delete id="deleteGrantsByUser">
+        DELETE FROM member_data_grant
+        WHERE project_id = #{projectId}
+          AND user_id = #{userId}
+    </delete>
+
+    <delete id="deleteClearancesByUser">
+        DELETE FROM member_marking_clearance
+        WHERE project_id = #{projectId}
+          AND user_id = #{userId}
+    </delete>
+
+    <insert id="insertGrant" parameterType="com.mgdaas.whartonto.authz.model.MemberDataGrant">
+        INSERT INTO member_data_grant (
+            id, project_id, user_id, object_type_id, property_id, action_type_id, grant_type, reason, created_by, created_at
+        ) VALUES (
+            #{id}, #{projectId}, #{userId}, #{objectTypeId}, #{propertyId}, #{actionTypeId},
+            #{grantType}, #{reason}, #{createdBy}, #{createdAt}
+        )
+    </insert>
+
+    <insert id="insertClearance" parameterType="com.mgdaas.whartonto.authz.model.MemberMarkingClearance">
+        INSERT INTO member_marking_clearance (
+            id, project_id, user_id, marking_id, granted_by, granted_at, reason
+        ) VALUES (
+            #{id}, #{projectId}, #{userId}, #{markingId}, #{grantedBy}, #{grantedAt}, #{reason}
+        )
+    </insert>
+</mapper>

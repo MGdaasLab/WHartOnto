@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.project.mapper.ProjectMapper">
+    <resultMap id="ProjectResultMap" type="com.mgdaas.whartonto.project.model.Project">
+        <id property="id" column="id"/>
+        <result property="code" column="code"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="status" column="status"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="ProjectMemberResultMap" type="com.mgdaas.whartonto.project.model.ProjectMember">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="username" column="username"/>
+        <result property="displayName" column="display_name"/>
+        <result property="email" column="email"/>
+        <result property="role" column="role"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="findProjectsByUserId" resultMap="ProjectResultMap">
+        SELECT p.*
+        FROM project p
+        JOIN project_member pm ON pm.project_id = p.id
+        WHERE pm.user_id = #{userId}
+          AND p.status = 'ACTIVE'
+        ORDER BY p.created_at DESC
+    </select>
+
+    <select id="findProjectById" resultMap="ProjectResultMap">
+        SELECT * FROM project WHERE id = #{projectId}
+    </select>
+
+    <select id="findProjectByCode" resultMap="ProjectResultMap">
+        SELECT * FROM project WHERE code = #{code}
+    </select>
+
+    <select id="findProjectByCodeExcludingId" resultMap="ProjectResultMap">
+        SELECT * FROM project
+        WHERE code = #{code}
+          AND id != #{projectId}
+    </select>
+
+    <update id="updateProject">
+        UPDATE project
+        SET code = #{code},
+            name = #{name},
+            description = #{description},
+            updated_at = now()
+        WHERE id = #{projectId}
+          AND status = 'ACTIVE'
+    </update>
+
+    <update id="softDeleteProject">
+        UPDATE project
+        SET status = 'DELETED',
+            updated_at = now()
+        WHERE id = #{projectId}
+          AND status = 'ACTIVE'
+    </update>
+
+    <insert id="insertProject">
+        INSERT INTO project (id, code, name, description, status, created_by, created_at, updated_at)
+        VALUES (#{id}, #{code}, #{name}, #{description}, #{status}, #{createdBy}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <select id="findMembersByProjectId" resultMap="ProjectMemberResultMap">
+        SELECT pm.id,
+               pm.project_id,
+               pm.user_id,
+               u.username,
+               u.display_name,
+               u.email,
+               pm.role,
+               pm.created_at,
+               pm.updated_at
+        FROM project_member pm
+        JOIN user_account u ON u.id = pm.user_id
+        WHERE pm.project_id = #{projectId}
+        ORDER BY pm.created_at ASC
+    </select>
+
+    <select id="findMember" resultMap="ProjectMemberResultMap">
+        SELECT pm.id,
+               pm.project_id,
+               pm.user_id,
+               u.username,
+               u.display_name,
+               u.email,
+               pm.role,
+               pm.created_at,
+               pm.updated_at
+        FROM project_member pm
+        JOIN user_account u ON u.id = pm.user_id
+        WHERE pm.project_id = #{projectId}
+          AND pm.user_id = #{userId}
+    </select>
+
+    <select id="findMemberById" resultMap="ProjectMemberResultMap">
+        SELECT pm.id,
+               pm.project_id,
+               pm.user_id,
+               u.username,
+               u.display_name,
+               u.email,
+               pm.role,
+               pm.created_at,
+               pm.updated_at
+        FROM project_member pm
+        JOIN user_account u ON u.id = pm.user_id
+        WHERE pm.project_id = #{projectId}
+          AND pm.id = #{memberId}
+    </select>
+
+    <select id="countMembersByRole" resultType="int">
+        SELECT COUNT(*)
+        FROM project_member
+        WHERE project_id = #{projectId}
+          AND role = #{role}
+    </select>
+
+    <insert id="insertMember">
+        INSERT INTO project_member (id, project_id, user_id, role)
+        VALUES (#{id}, #{projectId}, #{userId}, #{role})
+    </insert>
+
+    <update id="updateMemberRole">
+        UPDATE project_member
+        SET role = #{role}, updated_at = now()
+        WHERE project_id = #{projectId}
+          AND id = #{memberId}
+    </update>
+
+    <delete id="deleteMember">
+        DELETE FROM project_member
+        WHERE project_id = #{projectId}
+          AND id = #{memberId}
+    </delete>
+</mapper>

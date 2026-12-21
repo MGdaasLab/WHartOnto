@@ -1,0 +1,32 @@
+# 混合部署示例：PostgreSQL 和 Redis 云托管，OpenSearch 由本 Chart 在集群内自建，认证使用 LOCAL（可选挂载 LDAP）。
+
+postgresql:
+  mode: external
+  external:
+    jdbcUrl: "jdbc:postgresql://postgres.example.com:5432/whartonto"
+    existingSecret: "whartonto-cloud-postgresql"
+
+redis:
+  mode: external
+  external:
+    host: "redis.example.com"
+    port: 6379
+    existingSecret: "whartonto-cloud-redis"
+
+opensearch:
+  enabled: true
+  mode: inCluster
+  initialAdminPassword: "<replace-with-opensearch-password>"
+
+auth:
+  strategy: "LOCAL"
+  sessionStore: "redis"
+  cookieSecure: true
+
+oauth:
+  issuerUri: "https://app.example.com"
+  webBaseUri: "https://app.example.com"
+
+mcp:
+  enabled: "true"
+  resourceBaseUri: "https://app.example.com"

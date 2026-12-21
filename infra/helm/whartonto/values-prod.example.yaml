@@ -1,0 +1,83 @@
+# WhartOnto 生产环境 values 示例
+#
+# 用法(替换占位值后):
+#   helm upgrade --install whartonto ./infra/helm/whartonto \
+#     -f ./infra/helm/whartonto/values-prod.example.yaml \
+#     --namespace whartonto --create-namespace
+#
+# 所有 <...> 占位符必须替换为真实值;敏感值建议改用 --set 或外部 secret 管理器。
+
+image:
+  registry: "ghcr.io/mgdaaslab/whartonto"
+  pullSecrets: []
+
+api:
+  image:
+    repository: "api"
+    tag: "1.0.0"
+    pullPolicy: "IfNotPresent"
+  replicas: 2
+
+web:
+  image:
+    repository: "web"
+    tag: "1.0.0"
+    pullPolicy: "IfNotPresent"
+  replicas: 2
+
+replicaCount: 1
+
+# 数据源主密钥 Secret 必须预先创建；可按生产环境命名规范修改名称。
+dataSourceSecret:
+  existingSecret: "whartonto-data-source-master-key"
+  key: "WHARTONTO_DATA_SOURCE_SECRET_KEY"
+
+auth:
+  strategy: "LOCAL"
+  sessionStore: "redis"
+  cookieSecure: true
+  ldap:
+    enabled: false
+
+oauth:
+  issuerUri: "https://app.example.com"
+  webBaseUri: "https://app.example.com"
+
+mcp:
+  enabled: "true"
+  resourceBaseUri: "https://app.example.com"
+  anonymousCatalog: "false"
+
+redis:
+  enabled: true
+  password: "<replace-with-redis-password>"
+  persistence:
+    enabled: true
+    size: "1Gi"
+    storageClass: "default"
+
+postgresql:
+  enabled: true
+  user: "whartonto"
+  password: "<replace-with-db-password>"
+  database: "whartonto"
+  storage:
+    size: "10Gi"
+    storageClass: "default"
+
+opensearch:
+  enabled: true
+  initialAdminPassword: "<replace-with-opensearch-password>"
+  storage:
+    size: "20Gi"
+    storageClass: "default"
+
+ingress:
+  enabled: true
+  className: "nginx"
+  tlsSecret: "whartonto-tls"
+  hosts:
+    app: "app.example.com"
+    api: ""
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"

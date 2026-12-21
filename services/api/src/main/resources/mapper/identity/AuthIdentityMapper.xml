@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.identity.mapper.AuthIdentityMapper">
+    <resultMap id="LocalIdentityViewResultMap" type="com.mgdaas.whartonto.identity.model.LocalIdentityView">
+        <constructor>
+            <idArg column="user_id" javaType="java.util.UUID"/>
+            <arg column="identity_id" javaType="java.util.UUID"/>
+            <arg column="login_name" javaType="java.lang.String"/>
+            <arg column="password_hash" javaType="java.lang.String"/>
+            <arg column="password_algorithm" javaType="java.lang.String"/>
+            <arg column="force_change" javaType="boolean"/>
+            <arg column="system_role" javaType="java.lang.String"/>
+            <arg column="security_version" javaType="int"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="LdapIdentityViewResultMap" type="com.mgdaas.whartonto.identity.model.LdapIdentityView">
+        <constructor>
+            <idArg column="user_id" javaType="java.util.UUID"/>
+            <arg column="identity_id" javaType="java.util.UUID"/>
+            <arg column="login_name" javaType="java.lang.String"/>
+            <arg column="distinguished_name" javaType="java.lang.String"/>
+            <arg column="security_version" javaType="java.lang.Integer"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="AuthRuntimeStateResultMap" type="com.mgdaas.whartonto.identity.model.AuthRuntimeState">
+        <constructor>
+            <idArg column="id" javaType="int"/>
+            <arg column="active_strategy" javaType="java.lang.String"/>
+            <arg column="auth_epoch" javaType="long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="SystemRoleAssignmentResultMap" type="com.mgdaas.whartonto.identity.model.SystemRoleAssignment">
+        <constructor>
+            <idArg column="user_id" javaType="java.util.UUID"/>
+            <arg column="role_source" javaType="java.lang.String"/>
+            <arg column="system_role" javaType="java.lang.String"/>
+            <arg column="source_reference" javaType="java.lang.String"/>
+            <arg column="assignment_version" javaType="int"/>
+            <arg column="synchronized_at" javaType="java.time.LocalDateTime"/>
+            <arg column="updated_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findActiveLocalIdentity" resultMap="LocalIdentityViewResultMap">
+        SELECT ui.user_id,
+               ui.id AS identity_id,
+               ui.login_name,
+               lc.password_hash,
+               lc.password_algorithm,
+               lc.force_change,
+               ra.system_role,
+               ua.security_version
+        FROM user_identity ui
+        JOIN user_account ua ON ua.id = ui.user_id
+        JOIN local_credential lc ON lc.user_identity_id = ui.id
+        JOIN system_role_assignment ra
+          ON ra.user_id = ui.user_id
+         AND ra.role_source = 'LOCAL'
+        WHERE ui.identity_type = 'LOCAL'
+          AND ui.login_name = #{loginName}
+          AND ui.source_status = 'ACTIVE'
+          AND ua.status = 'ACTIVE'
+    </select>
+
+    <select id="findActiveLocalIdentityByUserId" resultMap="LocalIdentityViewResultMap">
+        SELECT ui.user_id,
+               ui.id AS identity_id,
+               ui.login_name,
+               lc.password_hash,
+               lc.password_algorithm,
+               lc.force_change,
+               ra.system_role,
+               ua.security_version
+        FROM user_identity ui
+        JOIN user_account ua ON ua.id = ui.user_id
+        JOIN local_credential lc ON lc.user_identity_id = ui.id
+        JOIN system_role_assignment ra
+          ON ra.user_id = ui.user_id
+         AND ra.role_source = 'LOCAL'
+        WHERE ui.identity_type = 'LOCAL'
+          AND ui.user_id = #{userId}
+          AND ui.source_status = 'ACTIVE'
+          AND ua.status = 'ACTIVE'
+    </select>
+
+    <!-- 用户列表用：一批查出哪些账号有 ACTIVE 的 LOCAL 凭据（区分本地密码账号与 LDAP 目录账号） -->
+    <select id="findUserIdsWithActiveLocalCredential" resultType="java.util.UUID">
+        SELECT ui.user_id
+        FROM user_identity ui
+        JOIN user_account ua ON ua.id = ui.user_id
+        JOIN local_credential lc ON lc.user_identity_id = ui.id
+        WHERE ui.identity_type = 'LOCAL'
+          AND ui.source_status = 'ACTIVE'
+          AND ua.status = 'ACTIVE'
+    </select>
+
+    <select id="findActiveLdapIdentity" resultMap="LdapIdentityViewResultMap">
+        SELECT ui.user_id,
+               ui.id AS identity_id,
+               ui.login_name,
+               ui.distinguished_name,
+               ua.security_version
+        FROM user_identity ui
+        JOIN user_account ua ON ua.id = ui.user_id
+        WHERE ui.identity_type = 'LDAP'
+          AND ui.login_name = #{loginName}
+          AND ui.source_status = 'ACTIVE'
+          AND ua.status = 'ACTIVE'
+    </select>
+
+    <select id="findRuntimeState" resultMap="AuthRuntimeStateResultMap">
+        SELECT id, active_strategy, auth_epoch
+        FROM auth_runtime_state
+        WHERE id = 1
+    </select>
+
+    <update id="updateRuntimeStrategyAndIncrementEpoch">
+        UPDATE auth_runtime_state
+        SET active_strategy = #{strategy},
+            auth_epoch = auth_epoch + 1,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = 1
+          AND active_strategy = #{expectedStrategy}
+          AND auth_epoch = #{expectedEpoch}
+    </update>
+
+    <update id="updateCredential">
+        UPDATE local_credential
+        SET password_hash = #{passwordHash},
+            password_algorithm = #{algorithm},
+            force_change = #{forceChange},
+            credential_version = credential_version + 1,
+            password_changed_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE user_identity_id = #{identityId}
+    </update>
+
+    <insert id="insertLocalIdentity">
+        INSERT INTO user_identity (
+            id, user_id, identity_type, login_name, source_status, created_at, updated_at
+        ) VALUES (
+            #{id}, #{userId}, 'LOCAL', #{loginName}, 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )
+    </insert>
+
+    <insert id="insertLocalCredential">
+        INSERT INTO local_credential (
+            user_identity_id, password_hash, password_algorithm, force_change, password_changed_at, updated_at
+        ) VALUES (
+            #{identityId}, #{passwordHash}, #{algorithm}, false, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )
+    </insert>
+
+    <insert id="insertLdapIdentity">
+        INSERT INTO user_identity (
+            id, user_id, identity_type, login_name, distinguished_name, source_status,
+            created_at, updated_at
+        ) VALUES (
+            #{id}, #{userId}, 'LDAP', #{loginName}, #{distinguishedName}, 'ACTIVE',
+            CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )
+    </insert>
+
+    <update id="touchLdapIdentityLogin">
+        UPDATE user_identity
+        SET last_login_at = CURRENT_TIMESTAMP,
+            synchronized_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{identityId}
+          AND identity_type = 'LDAP'
+    </update>
+
+    <insert id="upsertLdapRole" databaseId="postgresql">
+        INSERT INTO system_role_assignment (
+            user_id, role_source, system_role, assignment_version, synchronized_at, updated_at
+        )
+        VALUES (
+            #{userId}, 'LDAP', #{systemRole}, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )
+        ON CONFLICT (user_id, role_source) DO UPDATE
+        SET system_role = EXCLUDED.system_role,
+            assignment_version = system_role_assignment.assignment_version + 1,
+            synchronized_at = CURRENT_TIMESTAMP,
+            updated_at = CURRENT_TIMESTAMP
+    </insert>
+
+    <insert id="upsertLdapRole" databaseId="h2">
+        MERGE INTO system_role_assignment AS target
+        USING (VALUES (
+            #{userId}, 'LDAP', #{systemRole}, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+        )) AS source (
+            user_id, role_source, system_role, assignment_version, synchronized_at, updated_at
+        )
+        ON target.user_id = source.user_id
+           AND target.role_source = source.role_source
+        WHEN MATCHED THEN
+            UPDATE SET
+                system_role = source.system_role,
+                assignment_version = target.assignment_version + 1,
+                synchronized_at = CURRENT_TIMESTAMP,
+                updated_at = CURRENT_TIMESTAMP
+        WHEN NOT MATCHED THEN
+            INSERT (
+                user_id, role_source, system_role, assignment_version, synchronized_at, updated_at
+            )
+            VALUES (
+                source.user_id, source.role_source, source.system_role,
+                source.assignment_version, source.synchronized_at, source.updated_at
+            )
+    </insert>
+
+    <insert id="upsertLocalRole" databaseId="postgresql">
+        INSERT INTO system_role_assignment (user_id, role_source, system_role, assignment_version, updated_at)
+        VALUES (#{userId}, 'LOCAL', #{systemRole}, 0, CURRENT_TIMESTAMP)
+        ON CONFLICT (user_id, role_source) DO UPDATE
+        SET system_role = EXCLUDED.system_role,
+            assignment_version = system_role_assignment.assignment_version + 1,
+            updated_at = CURRENT_TIMESTAMP
+    </insert>
+
+    <insert id="upsertLocalRole" databaseId="h2">
+        MERGE INTO system_role_assignment AS target
+        USING (VALUES (
+            #{userId}, 'LOCAL', #{systemRole}, 0, CURRENT_TIMESTAMP
+        )) AS source (
+            user_id, role_source, system_role, assignment_version, updated_at
+        )
+        ON target.user_id = source.user_id
+           AND target.role_source = source.role_source
+        WHEN MATCHED THEN
+            UPDATE SET
+                system_role = source.system_role,
+                assignment_version = target.assignment_version + 1,
+                updated_at = CURRENT_TIMESTAMP
+        WHEN NOT MATCHED THEN
+            INSERT (user_id, role_source, system_role, assignment_version, updated_at)
+            VALUES (
+                source.user_id, source.role_source, source.system_role, source.assignment_version, source.updated_at
+            )
+    </insert>
+
+    <select id="findSystemRoleAssignment" resultMap="SystemRoleAssignmentResultMap">
+        SELECT user_id, role_source, system_role, source_reference,
+               assignment_version, synchronized_at, updated_at
+        FROM system_role_assignment
+        WHERE user_id = #{userId}
+          AND role_source = #{roleSource}
+    </select>
+
+    <update id="incrementSecurityVersion">
+        UPDATE user_account
+        SET security_version = security_version + 1,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{userId}
+    </update>
+
+    <insert id="insertSessionAudit">
+        INSERT INTO auth_session_audit (
+            id, user_id, session_id_hash, event_type, auth_strategy, reason
+        ) VALUES (
+            #{id}, #{userId}, #{sessionIdHash}, #{eventType}, #{authStrategy}, #{reason}
+        )
+    </insert>
+</mapper>

@@ -1,0 +1,1395 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.runtime.mapper.RuntimeMapper">
+    <resultMap id="DatasetVersionResultMap" type="com.mgdaas.whartonto.runtime.model.DatasetVersion">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="datasetId" column="dataset_id"/>
+        <result property="versionNo" column="version_no"/>
+        <result property="schemaSnapshotId" column="schema_snapshot_id"/>
+        <result property="status" column="status"/>
+        <result property="activeSlot" column="active_slot"/>
+        <result property="dataLocatorJson" column="data_locator_json"/>
+        <result property="batchMode" column="batch_mode"/>
+        <result property="predecessorVersionId" column="predecessor_version_id"/>
+        <result property="watermarkJson" column="watermark_json"/>
+        <result property="reportedRowCount" column="reported_row_count"/>
+        <result property="checksum" column="checksum"/>
+        <result property="errorSummary" column="error_summary"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="committedAt" column="committed_at"/>
+        <result property="consumedAt" column="consumed_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="ObjectPropertyContributionResultMap" type="com.mgdaas.whartonto.runtime.model.ObjectPropertyContribution">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="objectRecordId" column="object_record_id"/>
+        <result property="mappingId" column="mapping_id"/>
+        <result property="propertyCode" column="property_code"/>
+        <result property="valueJson" column="value_json"
+                typeHandler="com.mgdaas.whartonto.runtime.mapper.RawJsonTypeHandler"/>
+        <result property="sourceVersion" column="source_version"/>
+        <result property="sourceRunId" column="source_run_id"/>
+        <result property="sourcePriority" column="source_priority"/>
+        <result property="conflictPolicy" column="conflict_policy"/>
+        <result property="winner" column="winner"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="FunnelRunResultMap" type="com.mgdaas.whartonto.runtime.model.FunnelRun">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="datasetVersionId" column="dataset_version_id"/>
+        <result property="mappingId" column="mapping_id"/>
+        <result property="objectTypeId" column="object_type_id"/>
+        <result property="ontologyVersionId" column="ontology_version_id"/>
+        <result property="status" column="status"/>
+        <result property="activeSlot" column="active_slot"/>
+        <result property="attemptNo" column="attempt_no"/>
+        <result property="heartbeatAt" column="heartbeat_at"/>
+        <result property="startedAt" column="started_at"/>
+        <result property="finishedAt" column="finished_at"/>
+        <result property="readCount" column="read_count"/>
+        <result property="validCount" column="valid_count"/>
+        <result property="rejectedCount" column="rejected_count"/>
+        <result property="createdCount" column="created_count"/>
+        <result property="updatedCount" column="updated_count"/>
+        <result property="deletedCount" column="deleted_count"/>
+        <result property="unchangedCount" column="unchanged_count"/>
+        <result property="linkCandidateCount" column="link_candidate_count"/>
+        <result property="linkCreatedCount" column="link_created_count"/>
+        <result property="linkDeletedCount" column="link_deleted_count"/>
+        <result property="linkPendingCount" column="link_pending_count"/>
+        <result property="publishedOffset" column="published_offset"/>
+        <result property="errorCode" column="error_code"/>
+        <result property="errorSummary" column="error_summary"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <resultMap id="FunnelCandidateResultMap" type="com.mgdaas.whartonto.runtime.model.FunnelCandidate">
+        <id property="id" column="id"/>
+        <result property="funnelRunId" column="funnel_run_id"/>
+        <result property="primaryKey" column="primary_key"/>
+        <result property="propertiesJson" column="properties_json"/>
+        <result property="contentHash" column="content_hash"/>
+        <result property="operation" column="operation"/>
+        <result property="sourceRowNumber" column="source_row_number"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <resultMap id="FunnelLinkCandidateResultMap" type="com.mgdaas.whartonto.runtime.model.FunnelLinkCandidate">
+        <id property="id" column="id"/>
+        <result property="funnelRunId" column="funnel_run_id"/>
+        <result property="linkMappingId" column="link_mapping_id"/>
+        <result property="sourcePrimaryKey" column="source_primary_key"/>
+        <result property="targetPrimaryKey" column="target_primary_key"/>
+        <result property="sourceRowNumber" column="source_row_number"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <resultMap id="ObjectLinkResultMap" type="com.mgdaas.whartonto.runtime.model.ObjectLink">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="linkTypeId" column="link_type_id"/>
+        <result property="sourceObjectId" column="source_object_id"/>
+        <result property="targetObjectId" column="target_object_id"/>
+        <result property="linkMappingId" column="link_mapping_id"/>
+        <result property="sourceVersion" column="source_version"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="UnresolvedObjectLinkResultMap" type="com.mgdaas.whartonto.runtime.model.UnresolvedObjectLink">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="linkMappingId" column="link_mapping_id"/>
+        <result property="linkTypeId" column="link_type_id"/>
+        <result property="sourceObjectTypeId" column="source_object_type_id"/>
+        <result property="sourcePrimaryKey" column="source_primary_key"/>
+        <result property="targetObjectTypeId" column="target_object_type_id"/>
+        <result property="targetPrimaryKey" column="target_primary_key"/>
+        <result property="sourceVersion" column="source_version"/>
+        <result property="sourceRunId" column="source_run_id"/>
+        <result property="status" column="status"/>
+        <result property="attemptCount" column="attempt_count"/>
+        <result property="nextRetryAt" column="next_retry_at"/>
+        <result property="lastError" column="last_error"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="resolvedAt" column="resolved_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="ObjectLinkRowResultMap" type="com.mgdaas.whartonto.runtime.model.ObjectLinkRow">
+        <id property="linkId" column="link_id"/>
+        <result property="linkTypeId" column="link_type_id"/>
+        <result property="direction" column="direction"/>
+        <result property="neighborId" column="neighbor_id"/>
+        <result property="neighborObjectTypeId" column="neighbor_object_type_id"/>
+        <result property="neighborPrimaryKey" column="neighbor_primary_key"/>
+        <result property="neighborProperties" column="neighbor_properties"/>
+        <result property="neighborObjectVersion" column="neighbor_object_version"/>
+        <result property="neighborOntologyVersionId" column="neighbor_ontology_version_id"/>
+        <result property="neighborSourceVersion" column="neighbor_source_version"/>
+        <result property="neighborCreatedAt" column="neighbor_created_at"/>
+        <result property="neighborUpdatedAt" column="neighbor_updated_at"/>
+    </resultMap>
+
+    <resultMap id="ObjectLinkGroupRowResultMap" type="com.mgdaas.whartonto.runtime.model.ObjectLinkGroupRow">
+        <result property="linkTypeId" column="link_type_id"/>
+        <result property="neighborObjectTypeId" column="neighbor_object_type_id"/>
+        <result property="direction" column="direction"/>
+        <result property="neighborCount" column="neighbor_count"/>
+    </resultMap>
+
+    <resultMap id="ObjectRecordResultMap" type="com.mgdaas.whartonto.runtime.model.ObjectRecord">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="objectTypeId" column="object_type_id"/>
+        <result property="ontologyVersionId" column="ontology_version_id"/>
+        <result property="primaryKey" column="primary_key"/>
+        <result property="baseProperties" column="base_properties"/>
+        <result property="effectiveProperties" column="effective_properties"/>
+        <result property="contentHash" column="content_hash"/>
+        <result property="objectVersion" column="object_version"/>
+        <result property="sourceVersion" column="source_version"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="deletedAt" column="deleted_at"/>
+    </resultMap>
+
+    <sql id="DatasetVersionColumns">
+        id,
+        project_id,
+        dataset_id,
+        version_no,
+        schema_snapshot_id,
+        status,
+        active_slot,
+        CAST(data_locator_json AS VARCHAR) AS data_locator_json,
+        batch_mode,
+        predecessor_version_id,
+        CAST(watermark_json AS VARCHAR) AS watermark_json,
+        reported_row_count,
+        checksum,
+        error_summary,
+        created_by,
+        created_at,
+        committed_at,
+        consumed_at,
+        updated_at
+    </sql>
+
+    <select id="lockDataset" resultType="java.util.UUID">
+        SELECT id
+        FROM data_dataset
+        WHERE project_id = #{projectId}
+          AND id = #{datasetId}
+        FOR UPDATE
+    </select>
+
+    <select id="findObjectForUpdateById" resultMap="ObjectRecordResultMap">
+        SELECT id, project_id, object_type_id, ontology_version_id, primary_key,
+               CAST(base_properties AS VARCHAR) AS base_properties,
+               CAST(effective_properties AS VARCHAR) AS effective_properties,
+               content_hash, object_version, source_version, created_at, updated_at, deleted_at
+        FROM object_record
+        WHERE project_id = #{projectId} AND id = #{id}
+        FOR UPDATE
+    </select>
+
+    <select id="nextDatasetVersionNo" resultType="long">
+        SELECT COALESCE(MAX(version_no), 0) + 1
+        FROM dataset_version
+        WHERE dataset_id = #{datasetId}
+    </select>
+
+    <insert id="insertDatasetVersion">
+        INSERT INTO dataset_version (
+            id, project_id, dataset_id, version_no, schema_snapshot_id,
+            status, active_slot, data_locator_json, batch_mode, predecessor_version_id, watermark_json,
+            reported_row_count, checksum, error_summary,
+            created_by, created_at, committed_at, consumed_at, updated_at
+        ) VALUES (
+            #{id}, #{projectId}, #{datasetId}, #{versionNo}, #{schemaSnapshotId},
+            #{status}, #{activeSlot},
+            #{dataLocatorJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{batchMode}, #{predecessorVersionId},
+            #{watermarkJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{reportedRowCount}, #{checksum}, #{errorSummary}, #{createdBy}, #{createdAt},
+            #{committedAt}, #{consumedAt}, #{updatedAt}
+        )
+    </insert>
+
+    <select id="findDatasetVersion" resultMap="DatasetVersionResultMap">
+        SELECT <include refid="DatasetVersionColumns"/>
+        FROM dataset_version
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </select>
+
+    <select id="lockDatasetVersion" resultType="java.util.UUID">
+        SELECT id
+        FROM dataset_version
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+        FOR UPDATE
+    </select>
+
+    <select id="findDatasetVersions" resultMap="DatasetVersionResultMap">
+        SELECT <include refid="DatasetVersionColumns"/>
+        FROM dataset_version
+        WHERE project_id = #{projectId}
+          AND dataset_id = #{datasetId}
+        ORDER BY version_no DESC
+    </select>
+
+    <select id="findLatestConsumableDatasetVersion" resultMap="DatasetVersionResultMap">
+        SELECT <include refid="DatasetVersionColumns"/>
+        FROM dataset_version
+        WHERE project_id = #{projectId}
+          AND dataset_id = #{datasetId}
+          AND status IN ('COMMITTED', 'CONSUMED')
+        ORDER BY version_no DESC
+        LIMIT 1
+    </select>
+
+    <select id="findDirectHydrationVersions" resultMap="DatasetVersionResultMap">
+        SELECT <include refid="DatasetVersionColumns"/>
+        FROM dataset_version version
+        WHERE version.project_id = #{projectId}
+          AND EXISTS (
+              SELECT 1
+              FROM funnel_run run
+              WHERE run.dataset_version_id = version.id
+                AND run.mapping_id = #{mappingId}
+          )
+        ORDER BY version.version_no DESC
+        LIMIT #{limit}
+    </select>
+
+    <update id="commitDatasetVersion">
+        UPDATE dataset_version
+        SET status = 'COMMITTED',
+            reported_row_count = #{reportedRowCount},
+            checksum = #{checksum},
+            watermark_json = #{watermarkJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            committed_at = #{committedAt},
+            updated_at = #{committedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+          AND status = 'WRITING'
+    </update>
+
+    <update id="abortDatasetVersion">
+        UPDATE dataset_version
+        SET status = 'ABORTED',
+            active_slot = NULL,
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+          AND status IN ('WRITING', 'COMMITTED')
+    </update>
+
+    <update id="transitionDatasetVersion">
+        UPDATE dataset_version
+        SET status = #{status},
+            active_slot = #{activeSlot},
+            consumed_at = #{consumedAt},
+            error_summary = #{errorSummary},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+          AND status = #{expectedStatus}
+    </update>
+
+    <insert id="insertFunnelRun">
+        INSERT INTO funnel_run (
+            id, project_id, dataset_version_id, mapping_id, object_type_id, ontology_version_id,
+            status, active_slot, attempt_no, heartbeat_at, started_at, finished_at,
+            read_count, valid_count, rejected_count, created_count, updated_count, deleted_count, unchanged_count,
+            error_code, error_summary, created_by, created_at
+        ) VALUES (
+            #{id}, #{projectId}, #{datasetVersionId}, #{mappingId}, #{objectTypeId}, #{ontologyVersionId},
+            #{status}, #{activeSlot}, #{attemptNo}, #{heartbeatAt}, #{startedAt}, #{finishedAt},
+            #{readCount}, #{validCount}, #{rejectedCount}, #{createdCount}, #{updatedCount}, #{deletedCount}, #{unchangedCount},
+            #{errorCode}, #{errorSummary}, #{createdBy}, #{createdAt}
+        )
+    </insert>
+
+    <select id="findFunnelRun" resultMap="FunnelRunResultMap">
+        SELECT *
+        FROM funnel_run
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </select>
+
+    <select id="findFunnelRuns" resultMap="FunnelRunResultMap">
+        SELECT *
+        FROM funnel_run
+        WHERE project_id = #{projectId}
+          AND dataset_version_id = #{datasetVersionId}
+        ORDER BY attempt_no DESC, created_at DESC
+    </select>
+
+    <select id="findLatestFunnelRunsByDatasetVersionIds" resultMap="FunnelRunResultMap">
+        SELECT ranked.*
+        FROM (
+            SELECT fr.*,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY fr.dataset_version_id
+                       ORDER BY fr.attempt_no DESC, fr.created_at DESC, fr.id ASC
+                   ) AS row_no
+            FROM funnel_run fr
+            WHERE fr.project_id = #{projectId}
+              AND fr.dataset_version_id IN
+              <foreach collection="datasetVersionIds" item="datasetVersionId" open="(" separator="," close=")">
+                  #{datasetVersionId}
+              </foreach>
+        ) ranked
+        WHERE ranked.row_no = 1
+        ORDER BY ranked.created_at DESC, ranked.id ASC
+    </select>
+
+    <select id="findLatestFunnelRunsByDatasetVersionIdsAndMappingId" resultMap="FunnelRunResultMap">
+        SELECT ranked.*
+        FROM (
+            SELECT fr.*,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY fr.dataset_version_id
+                       ORDER BY fr.attempt_no DESC, fr.created_at DESC, fr.id ASC
+                   ) AS row_no
+            FROM funnel_run fr
+            WHERE fr.project_id = #{projectId}
+              AND fr.mapping_id = #{mappingId}
+              AND fr.dataset_version_id IN
+              <foreach collection="datasetVersionIds" item="datasetVersionId" open="(" separator="," close=")">
+                  #{datasetVersionId}
+              </foreach>
+        ) ranked
+        WHERE ranked.row_no = 1
+        ORDER BY ranked.created_at DESC, ranked.id ASC
+    </select>
+
+    <select id="findActiveFunnelRun" resultMap="FunnelRunResultMap">
+        SELECT *
+        FROM funnel_run
+        WHERE project_id = #{projectId}
+          AND dataset_version_id = #{datasetVersionId}
+          AND mapping_id = #{mappingId}
+          AND status IN ('PENDING', 'RUNNING')
+        ORDER BY attempt_no DESC
+        FETCH FIRST 1 ROW ONLY
+    </select>
+
+    <select id="nextFunnelAttemptNo" resultType="int">
+        SELECT COALESCE(MAX(attempt_no), 0) + 1
+        FROM funnel_run
+        WHERE dataset_version_id = #{datasetVersionId}
+          AND mapping_id = #{mappingId}
+    </select>
+
+    <delete id="deleteFunnelCandidates">
+        DELETE FROM funnel_run_object_candidate
+        WHERE funnel_run_id = #{funnelRunId}
+    </delete>
+
+    <insert id="insertFunnelCandidate">
+        INSERT INTO funnel_run_object_candidate (
+            id, funnel_run_id, primary_key, properties_json, content_hash, operation, source_row_number, created_at
+        ) VALUES (
+            #{id}, #{funnelRunId}, #{primaryKey},
+            #{propertiesJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{contentHash}, #{operation}, #{sourceRowNumber}, #{createdAt}
+        )
+    </insert>
+
+    <delete id="deleteFunnelLinkCandidates">
+        DELETE FROM funnel_run_link_candidate
+        WHERE funnel_run_id = #{funnelRunId}
+    </delete>
+
+    <insert id="insertFunnelLinkCandidate" databaseId="postgresql">
+        INSERT INTO funnel_run_link_candidate (
+            id, funnel_run_id, link_mapping_id, source_primary_key,
+            target_primary_key, source_row_number, created_at
+        ) VALUES (
+            #{id}, #{funnelRunId}, #{linkMappingId}, #{sourcePrimaryKey},
+            #{targetPrimaryKey}, #{sourceRowNumber}, #{createdAt}
+        )
+        ON CONFLICT (funnel_run_id, link_mapping_id, source_primary_key, target_primary_key)
+        DO NOTHING
+    </insert>
+
+    <insert id="insertFunnelLinkCandidate" databaseId="h2">
+        MERGE INTO funnel_run_link_candidate AS target
+        USING (VALUES (
+            #{id}, #{funnelRunId}, #{linkMappingId}, #{sourcePrimaryKey},
+            #{targetPrimaryKey}, #{sourceRowNumber}, #{createdAt}
+        )) AS source (
+            id, funnel_run_id, link_mapping_id, source_primary_key,
+            target_primary_key, source_row_number, created_at
+        )
+        ON target.funnel_run_id = source.funnel_run_id
+           AND target.link_mapping_id = source.link_mapping_id
+           AND target.source_primary_key = source.source_primary_key
+           AND target.target_primary_key = source.target_primary_key
+        WHEN NOT MATCHED THEN
+            INSERT (
+                id, funnel_run_id, link_mapping_id, source_primary_key,
+                target_primary_key, source_row_number, created_at
+            ) VALUES (
+                source.id, source.funnel_run_id, source.link_mapping_id, source.source_primary_key,
+                source.target_primary_key, source.source_row_number, source.created_at
+            )
+    </insert>
+
+    <select id="findFunnelRunForUpdate" resultMap="FunnelRunResultMap">
+        SELECT *
+        FROM funnel_run
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <select id="findFunnelCandidates" resultMap="FunnelCandidateResultMap">
+        SELECT id, funnel_run_id, primary_key,
+               CAST(properties_json AS VARCHAR) AS properties_json,
+               content_hash, operation, source_row_number, created_at
+        FROM funnel_run_object_candidate
+        WHERE funnel_run_id = #{funnelRunId}
+        ORDER BY primary_key, id
+    </select>
+
+    <select id="findFunnelLinkCandidates" resultMap="FunnelLinkCandidateResultMap">
+        SELECT id, funnel_run_id, link_mapping_id, source_primary_key,
+               target_primary_key, source_row_number, created_at
+        FROM funnel_run_link_candidate
+        WHERE funnel_run_id = #{funnelRunId}
+        ORDER BY link_mapping_id, source_primary_key, target_primary_key, id
+    </select>
+
+    <select id="findObjectForUpdate" resultMap="ObjectRecordResultMap">
+        SELECT id, project_id, object_type_id, ontology_version_id, primary_key,
+               CAST(base_properties AS VARCHAR) AS base_properties,
+               CAST(effective_properties AS VARCHAR) AS effective_properties,
+               content_hash, object_version, source_version, created_at, updated_at, deleted_at
+        FROM object_record
+        WHERE project_id = #{projectId}
+          AND object_type_id = #{objectTypeId}
+          AND primary_key = #{primaryKey}
+        FOR UPDATE
+    </select>
+
+    <insert id="insertObjectRecord">
+        INSERT INTO object_record (
+            id, project_id, object_type_id, ontology_version_id, primary_key,
+            base_properties, effective_properties, content_hash, object_version,
+            source_version, created_at, updated_at, deleted_at
+        ) VALUES (
+            #{id}, #{projectId}, #{objectTypeId}, #{ontologyVersionId}, #{primaryKey},
+            #{baseProperties,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{effectiveProperties,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{contentHash}, #{objectVersion}, #{sourceVersion}, #{createdAt}, #{updatedAt}, #{deletedAt}
+        )
+    </insert>
+
+    <update id="updateObjectRecord">
+        UPDATE object_record
+        SET ontology_version_id = #{ontologyVersionId},
+            base_properties = #{baseProperties,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            effective_properties = #{effectiveProperties,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            content_hash = #{contentHash},
+            object_version = #{objectVersion},
+            source_version = #{sourceVersion},
+            deleted_at = #{deletedAt},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+          AND object_version = #{objectVersion} - 1
+    </update>
+
+    <update id="refreshObjectObservation">
+        UPDATE object_record
+        SET ontology_version_id = #{ontologyVersionId},
+            source_version = #{sourceVersion},
+            deleted_at = #{deletedAt},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+          AND object_version = #{objectVersion}
+    </update>
+
+    <insert id="insertObjectChangeLog">
+        INSERT INTO object_change_log (
+            id, event_id, source_run_id, object_record_id, object_version,
+            change_type, before_json, after_json, source, created_at
+        ) VALUES (
+            #{id}, #{eventId}, #{sourceRunId}, #{objectRecordId}, #{objectVersion},
+            #{changeType},
+            #{beforeJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{afterJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{source}, #{createdAt}
+        )
+    </insert>
+
+    <insert id="upsertObjectSourceState" databaseId="postgresql">
+        INSERT INTO object_source_state (
+            id, project_id, object_record_id, mapping_id, source_primary_key, properties_json,
+            source_version, source_run_id, source_priority, conflict_policy,
+            last_seen_at, created_at, updated_at
+        ) VALUES (
+            #{id}, #{projectId}, #{objectRecordId}, #{mappingId}, #{sourcePrimaryKey},
+            #{propertiesJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{sourceVersion}, #{sourceRunId}, #{sourcePriority}, #{conflictPolicy},
+            #{lastSeenAt}, #{createdAt}, #{updatedAt}
+        )
+        ON CONFLICT (object_record_id, mapping_id)
+        DO UPDATE SET source_primary_key = EXCLUDED.source_primary_key,
+                      properties_json = EXCLUDED.properties_json,
+                      source_version = EXCLUDED.source_version,
+                      source_run_id = EXCLUDED.source_run_id,
+                      source_priority = EXCLUDED.source_priority,
+                      conflict_policy = EXCLUDED.conflict_policy,
+                      last_seen_at = EXCLUDED.last_seen_at,
+                      updated_at = EXCLUDED.updated_at
+    </insert>
+
+    <insert id="upsertObjectSourceState" databaseId="h2">
+        MERGE INTO object_source_state AS target
+        USING (VALUES (
+            #{id}, #{projectId}, #{objectRecordId}, #{mappingId}, #{sourcePrimaryKey},
+            #{propertiesJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{sourceVersion}, #{sourceRunId}, #{sourcePriority}, #{conflictPolicy},
+            #{lastSeenAt}, #{createdAt}, #{updatedAt}
+        )) AS source (
+            id, project_id, object_record_id, mapping_id, source_primary_key, properties_json,
+            source_version, source_run_id, source_priority, conflict_policy,
+            last_seen_at, created_at, updated_at
+        )
+        ON target.object_record_id = source.object_record_id AND target.mapping_id = source.mapping_id
+        WHEN MATCHED THEN
+            UPDATE SET source_primary_key = source.source_primary_key,
+                       properties_json = source.properties_json,
+                       source_version = source.source_version,
+                       source_run_id = source.source_run_id,
+                       source_priority = source.source_priority,
+                       conflict_policy = source.conflict_policy,
+                       last_seen_at = source.last_seen_at,
+                       updated_at = source.updated_at
+        WHEN NOT MATCHED THEN
+            INSERT (
+                id, project_id, object_record_id, mapping_id, source_primary_key, properties_json,
+                source_version, source_run_id, source_priority, conflict_policy,
+                last_seen_at, created_at, updated_at
+            ) VALUES (
+                source.id, source.project_id, source.object_record_id, source.mapping_id,
+                source.source_primary_key, source.properties_json, source.source_version,
+                source.source_run_id, source.source_priority, source.conflict_policy,
+                source.last_seen_at, source.created_at, source.updated_at
+            )
+    </insert>
+
+    <delete id="deleteObjectSourceState">
+        DELETE FROM object_source_state
+        WHERE object_record_id = #{objectRecordId} AND mapping_id = #{mappingId}
+    </delete>
+
+    <select id="countObjectSourceStates" resultType="long">
+        SELECT COUNT(*) FROM object_source_state WHERE object_record_id = #{objectRecordId}
+    </select>
+
+    <delete id="deleteObjectPropertyContributions">
+        DELETE FROM object_property_contribution
+        WHERE object_record_id = #{objectRecordId} AND mapping_id = #{mappingId}
+    </delete>
+
+    <insert id="insertObjectPropertyContribution">
+        INSERT INTO object_property_contribution (
+            id, project_id, object_record_id, mapping_id, property_code, value_json,
+            source_version, source_run_id, source_priority, conflict_policy, winner,
+            created_at, updated_at
+        ) VALUES (
+            #{id}, #{projectId}, #{objectRecordId}, #{mappingId}, #{propertyCode},
+            #{valueJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{sourceVersion}, #{sourceRunId}, #{sourcePriority}, #{conflictPolicy}, #{winner},
+            #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <select id="findObjectPropertyContributions" resultMap="ObjectPropertyContributionResultMap">
+        SELECT id, project_id, object_record_id, mapping_id, property_code,
+               CAST(value_json AS VARCHAR) AS value_json, source_version, source_run_id,
+               source_priority, conflict_policy, winner, created_at, updated_at
+        FROM object_property_contribution
+        WHERE object_record_id = #{objectRecordId}
+        ORDER BY property_code, source_priority DESC, mapping_id, id
+    </select>
+
+    <update id="clearObjectPropertyWinners">
+        UPDATE object_property_contribution SET winner = FALSE WHERE object_record_id = #{objectRecordId}
+    </update>
+
+    <update id="markObjectPropertyWinner">
+        UPDATE object_property_contribution SET winner = TRUE WHERE id = #{id}
+    </update>
+
+    <select id="findMissingContributionObjectIds" resultType="java.util.UUID">
+        SELECT state.object_record_id
+        FROM object_source_state state
+        WHERE state.project_id = #{projectId}
+          AND state.mapping_id = #{mappingId}
+          AND NOT EXISTS (
+              SELECT 1 FROM funnel_run_object_candidate candidate
+              WHERE candidate.funnel_run_id = #{funnelRunId}
+                AND candidate.operation = 'UPSERT'
+                AND candidate.primary_key = state.source_primary_key
+          )
+        ORDER BY state.object_record_id
+    </select>
+
+    <update id="completeFunnelRun">
+        UPDATE funnel_run
+        SET status = 'SUCCEEDED',
+            active_slot = NULL,
+            heartbeat_at = #{finishedAt},
+            finished_at = #{finishedAt},
+            read_count = #{readCount},
+            valid_count = #{readCount},
+            rejected_count = 0,
+            created_count = #{createdCount},
+            updated_count = #{updatedCount},
+            deleted_count = #{deletedCount},
+            unchanged_count = #{unchangedCount},
+            link_candidate_count = (SELECT COUNT(*) FROM funnel_run_link_candidate WHERE funnel_run_id = #{id}),
+            link_created_count = #{linkCreatedCount},
+            link_deleted_count = #{linkDeletedCount},
+            link_pending_count = #{linkPendingCount},
+            published_offset = COALESCE((
+                SELECT MAX(source_row_number) FROM funnel_run_object_candidate WHERE funnel_run_id = #{id}
+            ), #{readCount}),
+            error_code = NULL,
+            error_summary = NULL
+        WHERE id = #{id}
+          AND status = 'RUNNING'
+    </update>
+
+    <update id="updateFunnelRunPublishedOffset">
+        UPDATE funnel_run
+        SET published_offset = #{publishedOffset},
+            heartbeat_at = #{heartbeatAt}
+        WHERE id = #{id}
+          AND status = 'RUNNING'
+    </update>
+
+    <update id="updateDatasetVersionPublishedOffset">
+        UPDATE dataset_version
+        SET last_published_offset = #{publishedOffset},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND last_published_offset &lt; #{publishedOffset}
+    </update>
+
+    <select id="findDatasetVersionPublishedOffset" resultType="long">
+        SELECT COALESCE(last_published_offset, 0)
+        FROM dataset_version
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </select>
+
+    <select id="findFunnelCandidatesAfter" resultMap="FunnelCandidateResultMap">
+        SELECT id, funnel_run_id, primary_key,
+               CAST(properties_json AS VARCHAR) AS properties_json,
+               content_hash, operation, source_row_number, created_at
+        FROM funnel_run_object_candidate
+        WHERE funnel_run_id = #{funnelRunId}
+          AND source_row_number &gt; #{afterRowNumber}
+        ORDER BY source_row_number, id
+        LIMIT #{limit}
+    </select>
+
+    <select id="countFunnelCandidates" resultType="long">
+        SELECT COUNT(*)
+        FROM funnel_run_object_candidate
+        WHERE funnel_run_id = #{funnelRunId}
+    </select>
+
+    <select id="findObjectsByPrimaryKeys" resultMap="ObjectRecordResultMap">
+        SELECT id, project_id, object_type_id, ontology_version_id, primary_key,
+               CAST(base_properties AS VARCHAR) AS base_properties,
+               CAST(effective_properties AS VARCHAR) AS effective_properties,
+               content_hash, object_version, source_version, created_at, updated_at, deleted_at
+        FROM object_record
+        WHERE project_id = #{projectId}
+          AND object_type_id = #{objectTypeId}
+          AND primary_key IN
+        <foreach collection="primaryKeys" item="key" open="(" separator="," close=")">
+            #{key}
+        </foreach>
+    </select>
+
+    <select id="findPendingFunnelRunIds" resultType="java.util.UUID">
+        SELECT id
+        FROM funnel_run
+        WHERE status = 'PENDING'
+        ORDER BY created_at, id
+        FETCH FIRST #{limit} ROWS ONLY
+    </select>
+
+    <update id="claimFunnelRun">
+        UPDATE funnel_run
+        SET status = 'RUNNING',
+            heartbeat_at = #{startedAt},
+            started_at = #{startedAt}
+        WHERE id = #{id}
+          AND status = 'PENDING'
+    </update>
+
+    <update id="heartbeatFunnelRun">
+        UPDATE funnel_run
+        SET heartbeat_at = #{heartbeatAt}
+        WHERE id = #{id}
+          AND status = 'RUNNING'
+    </update>
+
+    <update id="failFunnelRun">
+        UPDATE funnel_run
+        SET status = 'FAILED',
+            active_slot = NULL,
+            heartbeat_at = #{finishedAt},
+            finished_at = #{finishedAt},
+            error_code = #{errorCode},
+            error_summary = #{errorSummary}
+        WHERE id = #{id}
+          AND status = 'RUNNING'
+    </update>
+
+    <update id="failStaleFunnelRun">
+        UPDATE funnel_run
+        SET status = 'FAILED',
+            active_slot = NULL,
+            heartbeat_at = #{finishedAt},
+            finished_at = #{finishedAt},
+            error_code = #{errorCode},
+            error_summary = #{errorSummary}
+        WHERE id = #{id}
+          AND status = 'RUNNING'
+          AND COALESCE(heartbeat_at, started_at, created_at) &lt; #{cutoff}
+    </update>
+
+    <select id="findStaleRunningRunIds" resultType="java.util.UUID">
+        SELECT id
+        FROM funnel_run
+        WHERE status = 'RUNNING'
+          AND COALESCE(heartbeat_at, started_at, created_at) &lt; #{cutoff}
+        ORDER BY COALESCE(heartbeat_at, started_at, created_at), id
+        FETCH FIRST #{limit} ROWS ONLY
+    </select>
+
+    <sql id="ObjectRecordColumns">
+        id, project_id, object_type_id, ontology_version_id, primary_key,
+        CAST(base_properties AS VARCHAR) AS base_properties,
+        CAST(effective_properties AS VARCHAR) AS effective_properties,
+        content_hash, object_version, source_version, created_at, updated_at, deleted_at
+    </sql>
+
+    <!--
+      WHONTO-38 行级可见性谓词：行标记集 ⊆ filter.clearanceIds 才可见。
+      include 站点必须用 <property name="recordIdColumn"/> 指明被过滤对象记录的
+      id 列（对象查询为 object_record.id，links 邻居侧为 neighbor.id）。
+      clearanceIds 为空 ⇒ 零 clearance：任何带标记行都不可见（NOT IN 子句整体省略）。
+    -->
+    <sql id="rowVisibilityFilter">
+        <if test="filter != null">
+            AND NOT EXISTS (
+                SELECT 1 FROM object_marking om
+                WHERE om.object_record_id = ${recordIdColumn}
+                <if test="filter.clearanceIds != null and !filter.clearanceIds.isEmpty()">
+                    AND om.marking_id NOT IN
+                    <foreach collection="filter.clearanceIds" item="cid" open="(" separator="," close=")">#{cid}</foreach>
+                </if>
+            )
+        </if>
+    </sql>
+
+    <select id="countObjects" resultType="long">
+        SELECT COUNT(*)
+        FROM object_record
+        WHERE project_id = #{projectId}
+          AND object_type_id = #{objectTypeId}
+          AND deleted_at IS NULL
+        <include refid="rowVisibilityFilter">
+            <property name="recordIdColumn" value="object_record.id"/>
+        </include>
+    </select>
+
+    <select id="findObjectPage" resultMap="ObjectRecordResultMap">
+        SELECT <include refid="ObjectRecordColumns"/>
+        FROM object_record
+        WHERE project_id = #{projectId}
+          AND object_type_id = #{objectTypeId}
+          AND deleted_at IS NULL
+        <include refid="rowVisibilityFilter">
+            <property name="recordIdColumn" value="object_record.id"/>
+        </include>
+        ORDER BY primary_key, id
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findObjectCandidates" resultMap="ObjectRecordResultMap">
+        SELECT <include refid="ObjectRecordColumns"/>
+        FROM object_record
+        WHERE project_id = #{projectId}
+          AND object_type_id = #{objectTypeId}
+          AND deleted_at IS NULL
+        <include refid="rowVisibilityFilter">
+            <property name="recordIdColumn" value="object_record.id"/>
+        </include>
+        ORDER BY id
+        LIMIT #{limit}
+    </select>
+
+    <select id="findObjectsByIds" resultMap="ObjectRecordResultMap">
+        SELECT <include refid="ObjectRecordColumns"/>
+        FROM object_record
+        WHERE project_id = #{projectId}
+          AND deleted_at IS NULL
+          AND id IN
+          <foreach collection="objectIds" item="objectId" open="(" separator="," close=")">
+              #{objectId}
+          </foreach>
+        ORDER BY id
+    </select>
+
+    <select id="findObjectMarkings" resultType="com.mgdaas.whartonto.authz.model.ObjectMarking">
+        SELECT id, project_id, object_record_id, marking_id, source, marking_rule_id,
+               granted_reason, created_by, created_at
+        FROM object_marking
+        WHERE project_id = #{projectId}
+          AND object_record_id IN
+          <foreach collection="objectIds" item="objectId" open="(" separator="," close=")">
+              #{objectId}
+          </foreach>
+        ORDER BY object_record_id, marking_id
+    </select>
+
+    <insert id="insertObjectSearchOutbox" databaseId="postgresql">
+        INSERT INTO object_search_outbox (
+            id, project_id, object_record_id, object_version, operation, attempt_count,
+            next_retry_at, processed_at, last_error, created_at, updated_at
+        ) VALUES (
+            #{id}, #{projectId}, #{objectRecordId}, #{objectVersion}, #{operation}, #{attemptCount},
+            #{nextRetryAt}, #{processedAt}, #{lastError}, #{createdAt}, #{updatedAt}
+        ) ON CONFLICT (object_record_id, object_version) DO NOTHING
+    </insert>
+
+    <insert id="insertObjectSearchOutbox" databaseId="h2">
+        MERGE INTO object_search_outbox AS target
+        USING (VALUES (
+            #{id}, #{projectId}, #{objectRecordId}, #{objectVersion}, #{operation}, #{attemptCount},
+            #{nextRetryAt}, #{processedAt}, #{lastError}, #{createdAt}, #{updatedAt}
+        )) AS source (
+            id, project_id, object_record_id, object_version, operation, attempt_count,
+            next_retry_at, processed_at, last_error, created_at, updated_at
+        ) ON target.object_record_id = source.object_record_id AND target.object_version = source.object_version
+        WHEN NOT MATCHED THEN INSERT (
+            id, project_id, object_record_id, object_version, operation, attempt_count,
+            next_retry_at, processed_at, last_error, created_at, updated_at
+        ) VALUES (
+            source.id, source.project_id, source.object_record_id, source.object_version, source.operation,
+            source.attempt_count, source.next_retry_at, source.processed_at, source.last_error,
+            source.created_at, source.updated_at
+        )
+    </insert>
+
+    <select id="findDueObjectSearchOutbox" databaseId="postgresql" resultType="com.mgdaas.whartonto.runtime.search.ObjectSearchOutboxEvent">
+        SELECT id, project_id, object_record_id, object_version, operation, attempt_count,
+               next_retry_at, processed_at, last_error, created_at, updated_at
+        FROM object_search_outbox
+        WHERE processed_at IS NULL AND next_retry_at &lt;= #{now}
+        ORDER BY created_at, id
+        LIMIT #{limit}
+        FOR UPDATE SKIP LOCKED
+    </select>
+
+    <select id="findDueObjectSearchOutbox" databaseId="h2" resultType="com.mgdaas.whartonto.runtime.search.ObjectSearchOutboxEvent">
+        SELECT id, project_id, object_record_id, object_version, operation, attempt_count,
+               next_retry_at, processed_at, last_error, created_at, updated_at
+        FROM object_search_outbox
+        WHERE processed_at IS NULL AND next_retry_at &lt;= #{now}
+        ORDER BY created_at, id
+        LIMIT #{limit}
+        FOR UPDATE
+    </select>
+
+    <update id="markObjectSearchOutboxProcessed">
+        UPDATE object_search_outbox
+        SET processed_at = #{processedAt}, last_error = NULL, updated_at = #{processedAt}
+        WHERE processed_at IS NULL AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <update id="rescheduleObjectSearchOutbox">
+        UPDATE object_search_outbox
+        SET attempt_count = #{attemptCount}, next_retry_at = #{nextRetryAt},
+            last_error = #{lastError}, updated_at = #{updatedAt}
+        WHERE processed_at IS NULL AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <insert id="insertObjectSet">
+        INSERT INTO object_set (
+            id, project_id, object_type_id, name, description, mode, visibility,
+            owner_id, query_json, version, created_at, updated_at
+        ) VALUES (
+            #{id}, #{projectId}, #{objectTypeId}, #{name}, #{description}, #{mode}, #{visibility},
+            #{ownerId}, #{queryJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{version}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <insert id="insertObjectSetMember">
+        INSERT INTO object_set_member (object_set_id, object_record_id, position, created_at)
+        VALUES (#{objectSetId}, #{objectRecordId}, #{position}, #{createdAt})
+    </insert>
+
+    <select id="findVisibleObjectSets" resultType="com.mgdaas.whartonto.runtime.model.ObjectSet">
+        SELECT id, project_id, object_type_id, name, description, mode, visibility, owner_id,
+               CAST(query_json AS VARCHAR) AS query_json, version, created_at, updated_at
+        FROM object_set
+        WHERE project_id = #{projectId}
+          AND (visibility = 'PROJECT' OR owner_id = #{userId})
+        ORDER BY updated_at DESC, id
+    </select>
+
+    <select id="findVisibleObjectSet" resultType="com.mgdaas.whartonto.runtime.model.ObjectSet">
+        SELECT id, project_id, object_type_id, name, description, mode, visibility, owner_id,
+               CAST(query_json AS VARCHAR) AS query_json, version, created_at, updated_at
+        FROM object_set
+        WHERE project_id = #{projectId} AND id = #{id}
+          AND (visibility = 'PROJECT' OR owner_id = #{userId})
+    </select>
+
+    <select id="findObjectSet" resultType="com.mgdaas.whartonto.runtime.model.ObjectSet">
+        SELECT id, project_id, object_type_id, name, description, mode, visibility, owner_id,
+               CAST(query_json AS VARCHAR) AS query_json, version, created_at, updated_at
+        FROM object_set
+        WHERE project_id = #{projectId} AND id = #{id}
+    </select>
+
+    <select id="countActiveObjectSetMembers" resultType="long">
+        SELECT COUNT(*)
+        FROM object_set_member member
+        JOIN object_record object ON object.id = member.object_record_id
+        WHERE member.object_set_id = #{objectSetId}
+          AND object.project_id = #{projectId}
+          AND object.deleted_at IS NULL
+    </select>
+
+    <select id="findActiveObjectSetMembers" resultMap="ObjectRecordResultMap">
+        SELECT object_record.id, object_record.project_id, object_record.object_type_id,
+               object_record.ontology_version_id, object_record.primary_key,
+               CAST(object_record.base_properties AS VARCHAR) AS base_properties,
+               CAST(object_record.effective_properties AS VARCHAR) AS effective_properties,
+               object_record.content_hash, object_record.object_version, object_record.source_version,
+               object_record.created_at, object_record.updated_at, object_record.deleted_at
+        FROM object_set_member member
+        JOIN object_record ON object_record.id = member.object_record_id
+        WHERE member.object_set_id = #{objectSetId}
+          AND object_record.project_id = #{projectId}
+          AND object_record.deleted_at IS NULL
+        ORDER BY member.position, object_record.id
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <delete id="deleteObjectSet">
+        DELETE FROM object_set WHERE project_id = #{projectId} AND id = #{id}
+    </delete>
+
+    <select id="findObject" resultMap="ObjectRecordResultMap">
+        SELECT <include refid="ObjectRecordColumns"/>
+        FROM object_record
+        WHERE project_id = #{projectId}
+          AND object_type_id = #{objectTypeId}
+          AND primary_key = #{primaryKey}
+          AND deleted_at IS NULL
+        <include refid="rowVisibilityFilter">
+            <property name="recordIdColumn" value="object_record.id"/>
+        </include>
+    </select>
+
+    <select id="lockOntologyLinkMapping" resultType="java.util.UUID">
+        SELECT id
+        FROM ontology_link_mapping
+        WHERE project_id = #{projectId}
+          AND id = #{linkMappingId}
+        FOR UPDATE
+    </select>
+
+    <insert id="insertObjectLinkIfAbsent" databaseId="postgresql">
+        INSERT INTO object_link (
+            id, project_id, link_type_id, source_object_id, target_object_id,
+            link_mapping_id, source_version, created_at, updated_at
+        ) VALUES (
+            #{id}, #{projectId}, #{linkTypeId}, #{sourceObjectId}, #{targetObjectId},
+            #{linkMappingId}, #{sourceVersion}, #{createdAt}, #{updatedAt}
+        )
+        ON CONFLICT (project_id, link_type_id, source_object_id, target_object_id)
+        DO NOTHING
+    </insert>
+
+    <insert id="insertObjectLinkIfAbsent" databaseId="h2">
+        MERGE INTO object_link AS target
+        USING (VALUES (
+            #{id}, #{projectId}, #{linkTypeId}, #{sourceObjectId}, #{targetObjectId},
+            #{linkMappingId}, #{sourceVersion}, #{createdAt}, #{updatedAt}
+        )) AS source (
+            id, project_id, link_type_id, source_object_id, target_object_id,
+            link_mapping_id, source_version, created_at, updated_at
+        )
+        ON target.project_id = source.project_id
+           AND target.link_type_id = source.link_type_id
+           AND target.source_object_id = source.source_object_id
+           AND target.target_object_id = source.target_object_id
+        WHEN NOT MATCHED THEN
+            INSERT (
+                id, project_id, link_type_id, source_object_id, target_object_id,
+                link_mapping_id, source_version, created_at, updated_at
+            ) VALUES (
+                source.id, source.project_id, source.link_type_id, source.source_object_id,
+                source.target_object_id, source.link_mapping_id, source.source_version,
+                source.created_at, source.updated_at
+            )
+    </insert>
+
+    <update id="refreshObjectLinkObservation">
+        UPDATE object_link
+        SET link_mapping_id = #{linkMappingId},
+            source_version = #{sourceVersion},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND link_type_id = #{linkTypeId}
+          AND source_object_id = #{sourceObjectId}
+          AND target_object_id = #{targetObjectId}
+    </update>
+
+    <select id="findObjectLink" resultMap="ObjectLinkResultMap">
+        SELECT id, project_id, link_type_id, source_object_id, target_object_id,
+               link_mapping_id, source_version, created_at, updated_at
+        FROM object_link
+        WHERE project_id = #{projectId}
+          AND link_type_id = #{linkTypeId}
+          AND source_object_id = #{sourceObjectId}
+          AND target_object_id = #{targetObjectId}
+    </select>
+
+    <insert id="upsertObjectLinkSourceState" databaseId="postgresql">
+        INSERT INTO object_link_source_state (
+            id, project_id, object_link_id, link_mapping_id, source_primary_key,
+            target_primary_key, source_version, source_run_id, last_seen_at, created_at, updated_at
+        ) VALUES (
+            #{id}, #{projectId}, #{objectLinkId}, #{linkMappingId}, #{sourcePrimaryKey},
+            #{targetPrimaryKey}, #{sourceVersion}, #{sourceRunId}, #{lastSeenAt}, #{createdAt}, #{updatedAt}
+        )
+        ON CONFLICT (object_link_id, link_mapping_id)
+        DO UPDATE SET source_primary_key = EXCLUDED.source_primary_key,
+                      target_primary_key = EXCLUDED.target_primary_key,
+                      source_version = EXCLUDED.source_version,
+                      source_run_id = EXCLUDED.source_run_id,
+                      last_seen_at = EXCLUDED.last_seen_at,
+                      updated_at = EXCLUDED.updated_at
+    </insert>
+
+    <insert id="upsertObjectLinkSourceState" databaseId="h2">
+        MERGE INTO object_link_source_state AS target
+        USING (VALUES (
+            #{id}, #{projectId}, #{objectLinkId}, #{linkMappingId}, #{sourcePrimaryKey},
+            #{targetPrimaryKey}, #{sourceVersion}, #{sourceRunId}, #{lastSeenAt}, #{createdAt}, #{updatedAt}
+        )) AS source (
+            id, project_id, object_link_id, link_mapping_id, source_primary_key,
+            target_primary_key, source_version, source_run_id, last_seen_at, created_at, updated_at
+        )
+        ON target.object_link_id = source.object_link_id AND target.link_mapping_id = source.link_mapping_id
+        WHEN MATCHED THEN
+            UPDATE SET source_primary_key = source.source_primary_key,
+                       target_primary_key = source.target_primary_key,
+                       source_version = source.source_version,
+                       source_run_id = source.source_run_id,
+                       last_seen_at = source.last_seen_at,
+                       updated_at = source.updated_at
+        WHEN NOT MATCHED THEN
+            INSERT (
+                id, project_id, object_link_id, link_mapping_id, source_primary_key,
+                target_primary_key, source_version, source_run_id, last_seen_at, created_at, updated_at
+            ) VALUES (
+                source.id, source.project_id, source.object_link_id, source.link_mapping_id,
+                source.source_primary_key, source.target_primary_key, source.source_version,
+                source.source_run_id, source.last_seen_at, source.created_at, source.updated_at
+            )
+    </insert>
+
+    <delete id="deleteObjectLinkSourceState">
+        DELETE FROM object_link_source_state
+        WHERE object_link_id = #{objectLinkId} AND link_mapping_id = #{linkMappingId}
+    </delete>
+
+    <select id="countObjectLinkSourceStates" resultType="long">
+        SELECT COUNT(*) FROM object_link_source_state WHERE object_link_id = #{objectLinkId}
+    </select>
+
+    <select id="findObjectLinksByMapping" resultMap="ObjectLinkResultMap">
+        SELECT id, project_id, link_type_id, source_object_id, target_object_id,
+               link_mapping_id, source_version, created_at, updated_at
+        FROM object_link link
+        WHERE link.project_id = #{projectId}
+          AND (
+              link.link_mapping_id = #{linkMappingId}
+              OR EXISTS (
+                  SELECT 1 FROM object_link_source_state state
+                  WHERE state.object_link_id = link.id AND state.link_mapping_id = #{linkMappingId}
+              )
+          )
+        ORDER BY id
+    </select>
+
+    <select id="findObjectLinksForDeletedCandidates" resultMap="ObjectLinkResultMap">
+        SELECT DISTINCT link.id, link.project_id, link.link_type_id,
+               link.source_object_id, link.target_object_id, link.link_mapping_id,
+               link.source_version, link.created_at, link.updated_at
+        FROM object_link link
+        JOIN object_link_source_state state
+          ON state.object_link_id = link.id
+         AND state.link_mapping_id = #{linkMappingId}
+        JOIN funnel_run_object_candidate candidate
+          ON candidate.funnel_run_id = #{funnelRunId}
+         AND candidate.operation = 'DELETE'
+         AND (
+             (#{direction} = 'OUTGOING' AND candidate.primary_key = state.source_primary_key)
+             OR (#{direction} = 'INCOMING' AND candidate.primary_key = state.target_primary_key)
+         )
+        WHERE link.project_id = #{projectId}
+        ORDER BY link.id
+    </select>
+
+    <delete id="deleteObjectLink">
+        DELETE FROM object_link
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </delete>
+
+    <select id="findObjectLinksByHolder" resultMap="ObjectLinkResultMap">
+        SELECT id, project_id, link_type_id, source_object_id, target_object_id,
+               link_mapping_id, source_version, created_at, updated_at
+        FROM object_link
+        WHERE project_id = #{projectId}
+          AND link_type_id = #{linkTypeId}
+          <choose>
+              <when test="side == 'SOURCE'">
+                  AND source_object_id = #{objectId}
+              </when>
+              <otherwise>
+                  AND target_object_id = #{objectId}
+              </otherwise>
+          </choose>
+        ORDER BY created_at ASC, id ASC
+    </select>
+
+    <insert id="insertObjectLinkChangeLog" databaseId="postgresql">
+        INSERT INTO object_link_change_log (
+            id, event_id, source_run_id, object_link_id, link_type_id,
+            source_object_id, target_object_id, change_type, created_at
+        ) VALUES (
+            #{id}, #{eventId}, #{sourceRunId}, #{objectLinkId}, #{linkTypeId},
+            #{sourceObjectId}, #{targetObjectId}, #{changeType}, #{createdAt}
+        )
+        ON CONFLICT (event_id) DO NOTHING
+    </insert>
+
+    <insert id="insertObjectLinkChangeLog" databaseId="h2">
+        MERGE INTO object_link_change_log AS target
+        USING (VALUES (
+            #{id}, #{eventId}, #{sourceRunId}, #{objectLinkId}, #{linkTypeId},
+            #{sourceObjectId}, #{targetObjectId}, #{changeType}, #{createdAt}
+        )) AS source (
+            id, event_id, source_run_id, object_link_id, link_type_id,
+            source_object_id, target_object_id, change_type, created_at
+        )
+        ON target.event_id = source.event_id
+        WHEN NOT MATCHED THEN
+            INSERT (
+                id, event_id, source_run_id, object_link_id, link_type_id,
+                source_object_id, target_object_id, change_type, created_at
+            ) VALUES (
+                source.id, source.event_id, source.source_run_id, source.object_link_id,
+                source.link_type_id, source.source_object_id, source.target_object_id,
+                source.change_type, source.created_at
+            )
+    </insert>
+
+    <insert id="upsertUnresolvedObjectLink" databaseId="postgresql">
+        INSERT INTO unresolved_object_link (
+            id, project_id, link_mapping_id, link_type_id, source_object_type_id,
+            source_primary_key, target_object_type_id, target_primary_key,
+            source_version, source_run_id, status, attempt_count, next_retry_at,
+            last_error, created_at, resolved_at, updated_at
+        ) VALUES (
+            #{id}, #{projectId}, #{linkMappingId}, #{linkTypeId}, #{sourceObjectTypeId},
+            #{sourcePrimaryKey}, #{targetObjectTypeId}, #{targetPrimaryKey},
+            #{sourceVersion}, #{sourceRunId}, 'PENDING', 0, #{nextRetryAt},
+            #{lastError}, #{createdAt}, NULL, #{updatedAt}
+        )
+        ON CONFLICT (link_mapping_id, source_primary_key, target_primary_key)
+        DO UPDATE SET source_version = EXCLUDED.source_version,
+                      source_run_id = EXCLUDED.source_run_id,
+                      status = 'PENDING',
+                      attempt_count = 0,
+                      next_retry_at = EXCLUDED.next_retry_at,
+                      last_error = EXCLUDED.last_error,
+                      resolved_at = NULL,
+                      updated_at = EXCLUDED.updated_at
+    </insert>
+
+    <insert id="upsertUnresolvedObjectLink" databaseId="h2">
+        MERGE INTO unresolved_object_link AS target
+        USING (VALUES (
+            #{id}, #{projectId}, #{linkMappingId}, #{linkTypeId}, #{sourceObjectTypeId},
+            #{sourcePrimaryKey}, #{targetObjectTypeId}, #{targetPrimaryKey},
+            #{sourceVersion}, #{sourceRunId}, 'PENDING', 0, #{nextRetryAt},
+            #{lastError}, #{createdAt}, NULL, #{updatedAt}
+        )) AS source (
+            id, project_id, link_mapping_id, link_type_id, source_object_type_id,
+            source_primary_key, target_object_type_id, target_primary_key,
+            source_version, source_run_id, status, attempt_count, next_retry_at,
+            last_error, created_at, resolved_at, updated_at
+        )
+        ON target.link_mapping_id = source.link_mapping_id
+           AND target.source_primary_key = source.source_primary_key
+           AND target.target_primary_key = source.target_primary_key
+        WHEN MATCHED THEN
+            UPDATE SET source_version = source.source_version,
+                       source_run_id = source.source_run_id,
+                       status = 'PENDING',
+                       attempt_count = 0,
+                       next_retry_at = source.next_retry_at,
+                       last_error = source.last_error,
+                       resolved_at = NULL,
+                       updated_at = source.updated_at
+        WHEN NOT MATCHED THEN
+            INSERT (
+                id, project_id, link_mapping_id, link_type_id, source_object_type_id,
+                source_primary_key, target_object_type_id, target_primary_key,
+                source_version, source_run_id, status, attempt_count, next_retry_at,
+                last_error, created_at, resolved_at, updated_at
+            ) VALUES (
+                source.id, source.project_id, source.link_mapping_id, source.link_type_id,
+                source.source_object_type_id, source.source_primary_key, source.target_object_type_id,
+                source.target_primary_key, source.source_version, source.source_run_id, source.status,
+                source.attempt_count, source.next_retry_at, source.last_error, source.created_at,
+                source.resolved_at, source.updated_at
+            )
+    </insert>
+
+    <delete id="deleteUnresolvedObjectLinksNotInRun">
+        DELETE FROM unresolved_object_link
+        WHERE project_id = #{projectId}
+          AND link_mapping_id = #{linkMappingId}
+          AND source_run_id &lt;&gt; #{sourceRunId}
+    </delete>
+
+    <select id="findDueUnresolvedObjectLinks" resultMap="UnresolvedObjectLinkResultMap">
+        SELECT id, project_id, link_mapping_id, link_type_id, source_object_type_id,
+               source_primary_key, target_object_type_id, target_primary_key,
+               source_version, source_run_id, status, attempt_count, next_retry_at,
+               last_error, created_at, resolved_at, updated_at
+        FROM unresolved_object_link
+        WHERE status = 'PENDING'
+          AND next_retry_at &lt;= #{now}
+        ORDER BY next_retry_at, id
+        FETCH FIRST #{limit} ROWS ONLY
+    </select>
+
+    <update id="claimUnresolvedObjectLink">
+        UPDATE unresolved_object_link
+        SET updated_at = #{claimedAt}
+        WHERE id = #{id}
+          AND status = 'PENDING'
+          AND updated_at = #{expectedUpdatedAt}
+    </update>
+
+    <update id="resolveUnresolvedObjectLink">
+        UPDATE unresolved_object_link
+        SET status = 'RESOLVED', resolved_at = #{resolvedAt}, updated_at = #{resolvedAt}
+        WHERE id = #{id}
+          AND status = 'PENDING'
+    </update>
+
+    <update id="rescheduleUnresolvedObjectLink">
+        UPDATE unresolved_object_link
+        SET attempt_count = #{attemptCount}, last_error = #{lastError},
+            next_retry_at = #{nextRetryAt}, updated_at = #{updatedAt}
+        WHERE id = #{id}
+          AND status = 'PENDING'
+    </update>
+
+    <sql id="ObjectLinkUnion">
+        <if test="direction == 'BOTH' or direction == 'OUTGOING'">
+            SELECT l.id AS link_id, l.link_type_id, 'OUTGOING' AS direction,
+                   neighbor.id AS neighbor_id, neighbor.object_type_id AS neighbor_object_type_id,
+                   neighbor.primary_key AS neighbor_primary_key,
+                   CAST(neighbor.effective_properties AS VARCHAR) AS neighbor_properties,
+                   neighbor.object_version AS neighbor_object_version,
+                   neighbor.ontology_version_id AS neighbor_ontology_version_id,
+                   neighbor.source_version AS neighbor_source_version,
+                   neighbor.created_at AS neighbor_created_at, neighbor.updated_at AS neighbor_updated_at
+            FROM object_link l
+            JOIN object_record neighbor ON neighbor.id = l.target_object_id
+                AND neighbor.project_id = l.project_id AND neighbor.deleted_at IS NULL
+            WHERE l.project_id = #{projectId} AND l.source_object_id = #{objectId}
+            <if test="linkTypeId != null">AND l.link_type_id = #{linkTypeId}</if>
+            <include refid="rowVisibilityFilter">
+                <property name="recordIdColumn" value="neighbor.id"/>
+            </include>
+        </if>
+        <if test="direction == 'BOTH'">
+            UNION ALL
+        </if>
+        <if test="direction == 'BOTH' or direction == 'INCOMING'">
+            SELECT l.id AS link_id, l.link_type_id, 'INCOMING' AS direction,
+                   neighbor.id AS neighbor_id, neighbor.object_type_id AS neighbor_object_type_id,
+                   neighbor.primary_key AS neighbor_primary_key,
+                   CAST(neighbor.effective_properties AS VARCHAR) AS neighbor_properties,
+                   neighbor.object_version AS neighbor_object_version,
+                   neighbor.ontology_version_id AS neighbor_ontology_version_id,
+                   neighbor.source_version AS neighbor_source_version,
+                   neighbor.created_at AS neighbor_created_at, neighbor.updated_at AS neighbor_updated_at
+            FROM object_link l
+            JOIN object_record neighbor ON neighbor.id = l.source_object_id
+                AND neighbor.project_id = l.project_id AND neighbor.deleted_at IS NULL
+            WHERE l.project_id = #{projectId} AND l.target_object_id = #{objectId}
+            <if test="linkTypeId != null">AND l.link_type_id = #{linkTypeId}</if>
+            <include refid="rowVisibilityFilter">
+                <property name="recordIdColumn" value="neighbor.id"/>
+            </include>
+        </if>
+    </sql>
+
+    <select id="countObjectLinks" resultType="long">
+        SELECT COUNT(*) FROM (<include refid="ObjectLinkUnion"/>) linked
+    </select>
+
+    <select id="countObjectLinkGroups" resultMap="ObjectLinkGroupRowResultMap">
+        SELECT link_type_id, neighbor_object_type_id, direction,
+               COUNT(DISTINCT neighbor_id) AS neighbor_count
+        FROM (<include refid="ObjectLinkUnion"/>) linked
+        WHERE linked.neighbor_id &lt;&gt; #{objectId}
+        GROUP BY link_type_id, neighbor_object_type_id, direction
+    </select>
+
+    <select id="findObjectLinkPage" resultMap="ObjectLinkRowResultMap">
+        SELECT * FROM (<include refid="ObjectLinkUnion"/>) linked
+        ORDER BY link_type_id, neighbor_primary_key, link_id, direction
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+</mapper>

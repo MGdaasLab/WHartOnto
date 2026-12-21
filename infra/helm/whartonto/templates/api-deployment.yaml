@@ -1,0 +1,199 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "whartonto.fullname" . }}-api
+  labels:
+    {{- include "whartonto.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  replicas: {{ default .Values.replicaCount .Values.api.replicas }}
+  selector:
+    matchLabels:
+      {{- include "whartonto.componentSelectorLabels" (merge (dict "component" "api") .) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "whartonto.componentLabels" (merge (dict "component" "api") .) | nindent 8 }}
+    spec:
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "whartonto.serviceAccountName" . }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: api
+          image: {{ include "whartonto.appImage" (merge (dict "repository" .Values.api.image.repository "tag" .Values.api.image.tag) (deepCopy .)) }}
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          env:
+            - name: TZ
+              value: {{ .Values.timezone | default "Asia/Shanghai" }}
+            - name: SPRING_PROFILES_ACTIVE
+              value: "k8s"
+            # 数据源
+            - name: SPRING_DATASOURCE_URL
+              {{- if eq .Values.postgresql.mode "external" }}
+              value: {{ required "postgresql.external.jdbcUrl is required when postgresql.mode=external" .Values.postgresql.external.jdbcUrl | quote }}
+              {{- else }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "whartonto.fullname" . }}-secrets
+                  key: DATABASE_URL
+              {{- end }}
+            - name: SPRING_DATASOURCE_USERNAME
+              {{- if eq .Values.postgresql.mode "external" }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "postgresql.external.existingSecret is required when postgresql.mode=external" .Values.postgresql.external.existingSecret | quote }}
+                  key: {{ .Values.postgresql.external.usernameKey | quote }}
+              {{- else }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "whartonto.fullname" . }}-secrets
+                  key: DATABASE_USERNAME
+              {{- end }}
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  {{- if eq .Values.postgresql.mode "external" }}
+                  name: {{ required "postgresql.external.existingSecret is required when postgresql.mode=external" .Values.postgresql.external.existingSecret | quote }}
+                  key: {{ .Values.postgresql.external.passwordKey | quote }}
+                  {{- else }}
+                  name: {{ include "whartonto.fullname" . }}-secrets
+                  key: DATABASE_PASSWORD
+                  {{- end }}
+            # Redis 会话
+            - name: SPRING_DATA_REDIS_HOST
+              {{- if eq .Values.redis.mode "external" }}
+              value: {{ required "redis.external.host is required when redis.mode=external" .Values.redis.external.host | quote }}
+              {{- else }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "whartonto.fullname" . }}-secrets
+                  key: REDIS_HOST
+              {{- end }}
+            - name: SPRING_DATA_REDIS_PORT
+              {{- if eq .Values.redis.mode "external" }}
+              value: {{ .Values.redis.external.port | toString | quote }}
+              {{- else }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "whartonto.fullname" . }}-secrets
+                  key: REDIS_PORT
+              {{- end }}
+            {{- if eq .Values.redis.mode "external" }}
+            - name: SPRING_DATA_REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "redis.external.existingSecret is required when redis.mode=external" .Values.redis.external.existingSecret | quote }}
+                  key: {{ .Values.redis.external.passwordKey | quote }}
+            {{- end }}
+            # 认证策略
+            - name: WHARTONTO_AUTH_STRATEGY
+              value: {{ .Values.auth.strategy | default "LOCAL" | quote }}
+            - name: WHARTONTO_AUTH_SESSION_STORE
+              value: {{ .Values.auth.sessionStore | quote }}
+            - name: WHARTONTO_AUTH_COOKIE_SECURE
+              value: {{ .Values.auth.cookieSecure | quote }}
+            {{- if and .Values.auth.ldap .Values.auth.ldap.enabled }}
+            - name: WHARTONTO_AUTH_LDAP_ENABLED
+              value: "true"
+            - name: WHARTONTO_AUTH_LDAP_URL
+              value: {{ required "auth.ldap.url is required when auth.ldap.enabled=true" .Values.auth.ldap.url | quote }}
+            - name: WHARTONTO_AUTH_LDAP_BASE_DN
+              value: {{ required "auth.ldap.baseDn is required when auth.ldap.enabled=true" .Values.auth.ldap.baseDn | quote }}
+            {{- if .Values.auth.ldap.bindDn }}
+            - name: WHARTONTO_AUTH_LDAP_BIND_DN
+              value: {{ .Values.auth.ldap.bindDn | quote }}
+            {{- end }}
+            {{- if or .Values.auth.ldap.existingSecret .Values.auth.ldap.bindPassword }}
+            - name: WHARTONTO_AUTH_LDAP_BIND_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  {{- if .Values.auth.ldap.existingSecret }}
+                  name: {{ .Values.auth.ldap.existingSecret | quote }}
+                  key: {{ .Values.auth.ldap.bindPasswordKey | default "bind-password" | quote }}
+                  {{- else }}
+                  name: {{ include "whartonto.fullname" . }}-secrets
+                  key: WHARTONTO_AUTH_LDAP_BIND_PASSWORD
+                  {{- end }}
+            {{- end }}
+            {{- end }}
+            # 内置 OAuth2 授权服务器(Spring Authorization Server)
+            {{- if .Values.oauth.issuerUri }}
+            - name: WHARTONTO_OAUTH_ISSUER_URI
+              value: {{ .Values.oauth.issuerUri | quote }}
+            {{- end }}
+            {{- if .Values.oauth.webBaseUri }}
+            - name: WHARTONTO_OAUTH_WEB_BASE_URI
+              value: {{ .Values.oauth.webBaseUri | quote }}
+            {{- end }}
+            # MCP 服务端
+            - name: WHARTONTO_MCP_ENABLED
+              value: {{ .Values.mcp.enabled | quote }}
+            {{- if .Values.mcp.resourceBaseUri }}
+            - name: WHARTONTO_MCP_RESOURCE_BASE_URI
+              value: {{ .Values.mcp.resourceBaseUri | quote }}
+            {{- end }}
+            {{- if .Values.mcp.anonymousCatalog }}
+            - name: WHARTONTO_MCP_ANONYMOUS_CATALOG
+              value: {{ .Values.mcp.anonymousCatalog | quote }}
+            {{- end }}
+            # 数据源加密密钥
+            - name: WHARTONTO_DATA_SOURCE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "dataSourceSecret.existingSecret is required" .Values.dataSourceSecret.existingSecret | quote }}
+                  key: {{ .Values.dataSourceSecret.key | default "WHARTONTO_DATA_SOURCE_SECRET_KEY" | quote }}
+            {{- if .Values.opensearch.enabled }}
+            - name: WHARTONTO_OBJECT_SEARCH_ENABLED
+              value: "true"
+            - name: WHARTONTO_OPENSEARCH_URL
+              {{- if eq .Values.opensearch.mode "external" }}
+              value: {{ required "opensearch.external.url is required when opensearch.mode=external" .Values.opensearch.external.url | quote }}
+              {{- else }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "whartonto.fullname" . }}-secrets
+                  key: WHARTONTO_OPENSEARCH_URL
+              {{- end }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            failureThreshold: 30
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.probes.api.livenessPath }}
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.probes.api.readinessPath }}
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml (.Values.api.resources | default .Values.resources) | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

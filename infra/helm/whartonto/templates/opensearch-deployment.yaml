@@ -1,0 +1,86 @@
+{{- if and .Values.opensearch.enabled (eq .Values.opensearch.mode "inCluster") }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "whartonto.fullname" . }}-opensearch
+  labels:
+    {{- include "whartonto.labels" . | nindent 4 }}
+    app.kubernetes.io/component: opensearch
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 9200
+      targetPort: http
+      protocol: TCP
+  selector:
+    {{- include "whartonto.componentSelectorLabels" (merge (dict "component" "opensearch") .) | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "whartonto.fullname" . }}-opensearch
+  labels:
+    {{- include "whartonto.labels" . | nindent 4 }}
+    app.kubernetes.io/component: opensearch
+spec:
+  serviceName: {{ include "whartonto.fullname" . }}-opensearch
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "whartonto.componentSelectorLabels" (merge (dict "component" "opensearch") .) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "whartonto.componentLabels" (merge (dict "component" "opensearch") .) | nindent 8 }}
+    spec:
+      containers:
+        - name: opensearch
+          image: {{ include "whartonto.image" (dict "repository" .Values.opensearch.image.repository "tag" .Values.opensearch.image.tag) }}
+          imagePullPolicy: {{ .Values.opensearch.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 9200
+              protocol: TCP
+          env:
+            - name: discovery.type
+              value: "single-node"
+            - name: plugins.security.disabled
+              value: "true"
+            - name: OPENSEARCH_JAVA_OPTS
+              value: {{ .Values.opensearch.javaOpts | quote }}
+            - name: OPENSEARCH_INITIAL_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "whartonto.fullname" . }}-secrets
+                  key: OPENSEARCH_INITIAL_ADMIN_PASSWORD
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - 'curl -fsS http://localhost:9200/_cluster/health || exit 1'
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            {{- toYaml (.Values.opensearch.resources | default .Values.resources) | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /usr/share/opensearch/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        {{- if .Values.opensearch.storage.storageClass }}
+        storageClassName: {{ .Values.opensearch.storage.storageClass }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.opensearch.storage.size }}
+{{- end }}

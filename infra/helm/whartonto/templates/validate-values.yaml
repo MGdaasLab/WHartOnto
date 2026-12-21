@@ -1,0 +1,12 @@
+{{- if not (eq (.Values.auth.strategy | default "LOCAL") "LOCAL") }}
+{{- fail "auth.strategy must be LOCAL" }}
+{{- end }}
+{{- if not (has .Values.postgresql.mode (list "inCluster" "external")) }}
+{{- fail "postgresql.mode must be inCluster or external" }}
+{{- end }}
+{{- if not (has .Values.redis.mode (list "inCluster" "external")) }}
+{{- fail "redis.mode must be inCluster or external" }}
+{{- end }}
+{{- if not (has .Values.opensearch.mode (list "inCluster" "external")) }}
+{{- fail "opensearch.mode must be inCluster or external" }}
+{{- end }}

@@ -1,0 +1,91 @@
+{{- if and .Values.redis.enabled (eq .Values.redis.mode "inCluster") }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "whartonto.fullname" . }}-redis
+  labels:
+    {{- include "whartonto.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  type: ClusterIP
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+      protocol: TCP
+  selector:
+    {{- include "whartonto.componentSelectorLabels" (merge (dict "component" "redis") .) | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "whartonto.fullname" . }}-redis
+  labels:
+    {{- include "whartonto.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "whartonto.componentSelectorLabels" (merge (dict "component" "redis") .) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "whartonto.componentLabels" (merge (dict "component" "redis") .) | nindent 8 }}
+    spec:
+      containers:
+        - name: redis
+          image: {{ include "whartonto.image" (dict "repository" .Values.redis.image.repository "tag" .Values.redis.image.tag) }}
+          imagePullPolicy: {{ .Values.redis.image.pullPolicy }}
+          args:
+            {{- if .Values.redis.password }}
+            - "--requirepass"
+            - {{ .Values.redis.password | quote }}
+            {{- end }}
+          ports:
+            - name: redis
+              containerPort: 6379
+              protocol: TCP
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                {{- if .Values.redis.password }}
+                - 'redis-cli -a "$REDIS_PASSWORD" ping'
+                {{- else }}
+                - 'redis-cli ping'
+                {{- end }}
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                {{- if .Values.redis.password }}
+                - 'redis-cli -a "$REDIS_PASSWORD" ping'
+                {{- else }}
+                - 'redis-cli ping'
+                {{- end }}
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          env:
+            {{- if .Values.redis.password }}
+            - name: REDIS_PASSWORD
+              value: {{ .Values.redis.password | quote }}
+            {{- end }}
+          resources:
+            {{- toYaml (.Values.redis.resources | default .Values.resources) | nindent 12 }}
+          {{- if .Values.redis.persistence.enabled }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          {{- end }}
+      {{- if .Values.redis.persistence.enabled }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "whartonto.fullname" . }}-redis
+      {{- end }}
+{{- end }}

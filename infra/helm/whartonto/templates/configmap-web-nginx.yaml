@@ -1,0 +1,92 @@
+{{- $protoMap := `
+# 透传上游 X-Forwarded-Proto:有则原样转发,无则回退本层 scheme(http)。
+# 不能直接用 $http_x_forwarded_proto —— 外部直连时可被伪造;map 方式保证
+# nginx 始终以自身看到的 scheme 为准,只有可信上游(ingress)的值才会透传。
+# 注意:map 属 http 上下文指令,须位于 server 块之外(conf.d/*.conf 包含在 http 内)。
+map $http_x_forwarded_proto $forwarded_proto {
+    ""      $scheme;
+    default $http_x_forwarded_proto;
+}
+` }}
+{{- define "whartonto.proxyHeaders" -}}
+proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $forwarded_proto;
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "whartonto.fullname" . }}-web-nginx
+  labels:
+    {{- include "whartonto.labels" . | nindent 4 }}
+data:
+  nginx.conf: |
+{{ $protoMap | indent 4 }}
+    server {
+        listen 80;
+        server_name _;
+
+        root /usr/share/nginx/html;
+        index index.html;
+
+        # 用 DNS resolver 延迟解析 upstream(即使依赖服务未就绪 nginx 也能启动)
+        resolver 10.96.0.10 valid=30s ipv6=off;
+
+        # SPA client-side routing fallback
+        location / {
+            try_files $uri $uri/ /index.html;
+        }
+
+        # 静态资源缓存
+        location /assets/ {
+            expires 1y;
+            add_header Cache-Control "public, immutable";
+            try_files $uri =404;
+        }
+
+        # 反向代理到 API(同源部署:web 统一入口,内部转发 /api /actuator)
+        # 用完整 Service FQDN 便于 nginx resolver 解析
+        location /api/ {
+            set $api_upstream http://{{ include "whartonto.apiService" . }}.{{ .Release.Namespace }}.svc.cluster.local:8080;
+            proxy_pass $api_upstream;
+            {{ include "whartonto.proxyHeaders" . }}
+        }
+
+        location /actuator/ {
+            set $api_upstream http://{{ include "whartonto.apiService" . }}.{{ .Release.Namespace }}.svc.cluster.local:8080;
+            proxy_pass $api_upstream;
+            {{ include "whartonto.proxyHeaders" . }}
+        }
+
+        # MCP 服务端(SSE 流式响应,关闭缓冲)
+        location /mcp {
+            set $api_upstream http://{{ include "whartonto.apiService" . }}.{{ .Release.Namespace }}.svc.cluster.local:8080;
+            proxy_pass $api_upstream;
+            {{ include "whartonto.proxyHeaders" . }}
+            proxy_http_version 1.1;
+            proxy_buffering off;
+            proxy_read_timeout 1h;
+        }
+
+        # 内置 OAuth2 授权服务器(WHONTO-103):授权/令牌/JWKS 端点直连 API;
+        # Host 与 X-Forwarded-* 透传,discovery 元数据与请求内构造的绝对地址依赖真实外部 scheme/host
+        location /oauth2/ {
+            set $api_upstream http://{{ include "whartonto.apiService" . }}.{{ .Release.Namespace }}.svc.cluster.local:8080;
+            proxy_pass $api_upstream;
+            {{ include "whartonto.proxyHeaders" . }}
+        }
+
+        location /connect/ {
+            set $api_upstream http://{{ include "whartonto.apiService" . }}.{{ .Release.Namespace }}.svc.cluster.local:8080;
+            proxy_pass $api_upstream;
+            {{ include "whartonto.proxyHeaders" . }}
+        }
+
+        # OAuth 发现文档(RFC 8414 authorization-server / RFC 9728 protected-resource)
+        location /.well-known/ {
+            set $api_upstream http://{{ include "whartonto.apiService" . }}.{{ .Release.Namespace }}.svc.cluster.local:8080;
+            proxy_pass $api_upstream;
+            {{ include "whartonto.proxyHeaders" . }}
+        }
+    }

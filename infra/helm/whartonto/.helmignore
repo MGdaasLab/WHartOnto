@@ -1,0 +1,11 @@
+# Patterns to ignore when building packages.
+.DS_Store
+.git
+.gitignore
+.helmignore
+values-prod.example.yaml
+values-*.example.yaml
+*.p12
+*.key
+*.crt
+# Secrets / certs must never be packaged

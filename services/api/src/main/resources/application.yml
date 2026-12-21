@@ -1,0 +1,107 @@
+server:
+  port: 8080
+  # ingress + web nginx 两层 HTTP 反代后,由 X-Forwarded-* 还原真实外部 scheme/host:
+  # discovery 元数据、请求内构造的绝对地址以及 SAS 端点匹配均依赖它
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: whartonto-api
+  datasource:
+    url: jdbc:postgresql://localhost:5432/whartonto?reWriteBatchedInserts=true
+    username: whartonto
+    password: whartonto_dev
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jackson:
+    default-property-inclusion: always
+
+mybatis:
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-handlers-package: com.mgdaas.whartonto.common.mybatis
+  configuration:
+    map-underscore-to-camel-case: true
+
+management:
+  health:
+    ldap:
+      # actuator 的 LdapHealthIndicator 用自动装配的默认 ContextSource(localhost:389),
+      # 与 whartonto.auth.local.ldap.url 无关:启用后端时它会误报 503,未启用时它连不上
+      # 也报 503。目录后端的可用性由登录链路的 AUTH_LDAP_UNAVAILABLE 体现,这里直接关闭。
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+whartonto:
+  oauth:
+    issuer-uri: ${WHARTONTO_OAUTH_ISSUER_URI:http://localhost:8080}
+    web-base-uri: ${WHARTONTO_OAUTH_WEB_BASE_URI:http://localhost:5173}
+  mcp:
+    enabled: ${WHARTONTO_MCP_ENABLED:true}
+    resource-base-uri: ${WHARTONTO_MCP_RESOURCE_BASE_URI:http://localhost:8080}
+  runtime:
+    funnel:
+      enabled: ${WHARTONTO_FUNNEL_WORKER_ENABLED:true}
+      poll-interval: ${WHARTONTO_FUNNEL_POLL_INTERVAL:5s}
+      batch-size: ${WHARTONTO_FUNNEL_BATCH_SIZE:10}
+      query-timeout: ${WHARTONTO_FUNNEL_QUERY_TIMEOUT:60s}
+      heartbeat-interval: ${WHARTONTO_FUNNEL_HEARTBEAT_INTERVAL:1m}
+      stale-run-timeout: ${WHARTONTO_FUNNEL_STALE_RUN_TIMEOUT:30m}
+    link-resolver:
+      enabled: ${WHARTONTO_LINK_RESOLVER_ENABLED:true}
+      poll-interval: ${WHARTONTO_LINK_RESOLVER_POLL_INTERVAL:10s}
+      batch-size: ${WHARTONTO_LINK_RESOLVER_BATCH_SIZE:50}
+      initial-delay: ${WHARTONTO_LINK_RESOLVER_INITIAL_DELAY:1m}
+      max-delay: ${WHARTONTO_LINK_RESOLVER_MAX_DELAY:1h}
+    search:
+      enabled: ${WHARTONTO_OBJECT_SEARCH_ENABLED:false}
+      base-uri: ${WHARTONTO_OPENSEARCH_URL:http://localhost:9200}
+      index: ${WHARTONTO_OBJECT_SEARCH_INDEX:whartonto-objects-v1}
+      alias: ${WHARTONTO_OBJECT_SEARCH_ALIAS:whartonto-objects}
+      connect-timeout: ${WHARTONTO_OBJECT_SEARCH_CONNECT_TIMEOUT:3s}
+      request-timeout: ${WHARTONTO_OBJECT_SEARCH_REQUEST_TIMEOUT:5s}
+      poll-interval: ${WHARTONTO_OBJECT_SEARCH_POLL_INTERVAL:5s}
+      batch-size: ${WHARTONTO_OBJECT_SEARCH_BATCH_SIZE:200}
+  analysis:
+    aggregation:
+      # PostgreSQL 上把聚合过滤/分桶下推为 SQL;关闭后回落内存实现(10k 候选上限随之恢复)
+      pushdown-enabled: ${WHARTONTO_AGGREGATION_PUSHDOWN_ENABLED:true}
+      query-timeout-seconds: ${WHARTONTO_AGGREGATION_QUERY_TIMEOUT_SECONDS:30}
+  auth:
+    strategy: ${WHARTONTO_AUTH_STRATEGY:LOCAL}
+    session:
+      store: ${WHARTONTO_AUTH_SESSION_STORE:redis}
+      idle-timeout: ${WHARTONTO_AUTH_SESSION_IDLE_TIMEOUT:30m}
+      absolute-timeout: ${WHARTONTO_AUTH_SESSION_ABSOLUTE_TIMEOUT:8h}
+      cookie-secure: ${WHARTONTO_AUTH_COOKIE_SECURE:true}
+    local:
+      password-algorithm: ARGON2ID
+      ldap:
+        enabled: ${WHARTONTO_AUTH_LDAP_ENABLED:false}
+        url: ${WHARTONTO_AUTH_LDAP_URL:}
+        base-dn: ${WHARTONTO_AUTH_LDAP_BASE_DN:}
+        bind-dn: ${WHARTONTO_AUTH_LDAP_BIND_DN:}
+        bind-password: ${WHARTONTO_AUTH_LDAP_BIND_PASSWORD:}
+        search-filter: ${WHARTONTO_AUTH_LDAP_SEARCH_FILTER:(&(objectClass=person)(uid={0}))}
+        jit-provisioning-enabled: ${WHARTONTO_AUTH_LDAP_JIT_ENABLED:true}
+        jit-default-role: ${WHARTONTO_AUTH_LDAP_JIT_DEFAULT_ROLE:USER}
+        # 命中名单的目录登录直接授予 SYSTEM_ADMIN,逗号分隔:
+        # WHARTONTO_AUTH_LDAP_ADMIN_LOGINS=alice,bob
+        admin-logins: ${WHARTONTO_AUTH_LDAP_ADMIN_LOGINS:}
+        connect-timeout: ${WHARTONTO_AUTH_LDAP_CONNECT_TIMEOUT:5s}
+        read-timeout: ${WHARTONTO_AUTH_LDAP_READ_TIMEOUT:10s}
+        pool-enabled: ${WHARTONTO_AUTH_LDAP_POOL_ENABLED:false}
+  integration:
+    secrets:
+      master-key: ${WHARTONTO_DATA_SOURCE_SECRET_KEY:}

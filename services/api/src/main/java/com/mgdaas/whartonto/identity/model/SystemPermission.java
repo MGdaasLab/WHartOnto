@@ -1,0 +1,13 @@
+package com.mgdaas.whartonto.identity.model;
+
+public enum SystemPermission {
+    SYSTEM_USER_READ,
+    SYSTEM_USER_MANAGE,
+    SYSTEM_AUDIT_READ,
+    SYSTEM_AI_CONFIG_READ,
+    SYSTEM_AI_CONFIG_MANAGE,
+    SYSTEM_MENU_READ,
+    SYSTEM_MENU_MANAGE,
+    SYSTEM_OAUTH_CLIENT_READ,
+    SYSTEM_OAUTH_CLIENT_MANAGE
+}

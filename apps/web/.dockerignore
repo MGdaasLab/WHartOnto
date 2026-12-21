@@ -1,0 +1,29 @@
+# 依赖与构建缓存
+node_modules
+dist
+build
+
+# 测试与覆盖率
+coverage
+playwright-report
+test-results
+
+# 日志、临时文件
+*.log
+npm-debug.log*
+.DS_Store
+
+# 环境与 IDE
+.env
+.env.*
+!.env.example
+.vscode
+.idea
+
+# Docker 自身
+Dockerfile
+.dockerignore
+
+# 其他
+.git
+.gitignore

@@ -1,0 +1,18 @@
+WHartOnto
+Copyright (c) 2026 Shandong Maigang Data System Co., Ltd. (山东麦港数据系统有限公司)
+
+This product is licensed under the WHartOnto Open Source License (Apache License
+2.0 with Additional Terms). See the LICENSE file in the root directory for full
+terms regarding commercial license thresholds, attribution obligations, and
+license termination.
+
+Companion Agent Skills (`skills/`) are included directly in this repository
+for unrestricted integration across AI coding and enterprise agents under the
+standard Apache License, Version 2.0 (`skills/LICENSE`).
+
+Third-Party JDBC Drivers Notice:
+WHartOnto does NOT bundle or redistribute GPL-licensed (`com.mysql:mysql-connector-j`)
+or Oracle-proprietary (`com.oracle.database.jdbc:ojdbc11`) JDBC drivers in its
+default build artifacts or container images. Users connecting to MySQL or Oracle
+data sources must supply compatible JDBC driver JARs at runtime via the external
+driver directory (`LOADER_PATH`, e.g. `infra/drivers/`).

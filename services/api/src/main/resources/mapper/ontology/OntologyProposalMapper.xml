@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.ontology.mapper.OntologyProposalMapper">
+    <resultMap id="ProposalResultMap" type="com.mgdaas.whartonto.ontology.model.OntologyProposal">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="title" column="title"/>
+        <result property="description" column="description"/>
+        <result property="status" column="status"/>
+        <result property="diffJson" column="diff_json"/>
+        <result property="branchId" column="branch_id"/>
+        <result property="targetBranch" column="target_branch"/>
+        <result property="baseVersionNo" column="base_version_no"/>
+        <result property="authorId" column="author_id"/>
+        <result property="reviewerId" column="reviewer_id"/>
+        <result property="submittedAt" column="submitted_at"/>
+        <result property="reviewedAt" column="reviewed_at"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="VersionResultMap" type="com.mgdaas.whartonto.ontology.model.OntologyVersion">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="versionNo" column="version_no"/>
+        <result property="schemaSnapshot" column="schema_snapshot"/>
+        <result property="publishedBy" column="published_by"/>
+        <result property="publishedAt" column="published_at"/>
+    </resultMap>
+
+    <resultMap id="BranchResultMap" type="com.mgdaas.whartonto.ontology.model.OntologyBranch">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="baseVersionId" column="base_version_id"/>
+        <result property="baseVersionNo" column="base_version_no"/>
+        <result property="status" column="status"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="CommitResultMap" type="com.mgdaas.whartonto.ontology.model.OntologyCommit">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="branchId" column="branch_id"/>
+        <result property="commitNo" column="commit_no"/>
+        <result property="title" column="title"/>
+        <result property="description" column="description"/>
+        <result property="diffJson" column="diff_json"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <select id="findBranches" resultMap="BranchResultMap">
+        SELECT id,
+               project_id,
+               name,
+               description,
+               base_version_id,
+               base_version_no,
+               status,
+               created_by,
+               created_at,
+               updated_at
+        FROM ontology_branch
+        WHERE project_id = #{projectId}
+        ORDER BY updated_at DESC, created_at DESC
+    </select>
+
+    <select id="findBranch" resultMap="BranchResultMap">
+        SELECT id,
+               project_id,
+               name,
+               description,
+               base_version_id,
+               base_version_no,
+               status,
+               created_by,
+               created_at,
+               updated_at
+        FROM ontology_branch
+        WHERE project_id = #{projectId}
+          AND id = #{branchId}
+    </select>
+
+    <select id="findOpenBranchByName" resultMap="BranchResultMap">
+        SELECT id,
+               project_id,
+               name,
+               description,
+               base_version_id,
+               base_version_no,
+               status,
+               created_by,
+               created_at,
+               updated_at
+        FROM ontology_branch
+        WHERE project_id = #{projectId}
+          AND name = #{name}
+          AND status IN ('OPEN', 'SUBMITTED')
+    </select>
+
+    <insert id="insertBranch">
+        INSERT INTO ontology_branch (id, project_id, name, description, base_version_id, base_version_no, status, created_by, created_at, updated_at)
+        VALUES (#{id}, #{projectId}, #{name}, #{description}, #{baseVersionId}, #{baseVersionNo}, #{status}, #{createdBy}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <update id="updateBranchStatus">
+        UPDATE ontology_branch
+        SET status = #{status},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{branchId}
+    </update>
+
+    <select id="nextCommitNo" resultType="int">
+        SELECT COALESCE(MAX(commit_no), 0) + 1 FROM ontology_commit WHERE branch_id = #{branchId}
+    </select>
+
+    <insert id="insertCommit">
+        INSERT INTO ontology_commit (id, project_id, branch_id, commit_no, title, description, diff_json, created_by, created_at)
+        VALUES (#{id}, #{projectId}, #{branchId}, #{commitNo}, #{title}, #{description}, #{diffJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler}, #{createdBy}, #{createdAt})
+    </insert>
+
+    <select id="findCommits" resultMap="CommitResultMap">
+        SELECT id,
+               project_id,
+               branch_id,
+               commit_no,
+               title,
+               description,
+               CAST(diff_json AS VARCHAR) AS diff_json,
+               created_by,
+               created_at
+        FROM ontology_commit
+        WHERE project_id = #{projectId}
+          AND branch_id = #{branchId}
+        ORDER BY commit_no ASC
+    </select>
+
+    <select id="countCommits" resultType="int">
+        SELECT COUNT(*) FROM ontology_commit WHERE project_id = #{projectId} AND branch_id = #{branchId}
+    </select>
+
+    <select id="findProposals" resultMap="ProposalResultMap">
+        SELECT id,
+               project_id,
+               title,
+               description,
+               status,
+               CAST(diff_json AS VARCHAR) AS diff_json,
+               branch_id,
+               target_branch,
+               base_version_no,
+               author_id,
+               reviewer_id,
+               submitted_at,
+               reviewed_at,
+               created_at,
+               updated_at
+        FROM ontology_proposal
+        WHERE project_id = #{projectId}
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="findProposal" resultMap="ProposalResultMap">
+        SELECT id,
+               project_id,
+               title,
+               description,
+               status,
+               CAST(diff_json AS VARCHAR) AS diff_json,
+               branch_id,
+               target_branch,
+               base_version_no,
+               author_id,
+               reviewer_id,
+               submitted_at,
+               reviewed_at,
+               created_at,
+               updated_at
+        FROM ontology_proposal
+        WHERE project_id = #{projectId}
+          AND id = #{proposalId}
+    </select>
+
+    <insert id="insertProposal">
+        INSERT INTO ontology_proposal (id, project_id, title, description, status, diff_json, branch_id, target_branch, base_version_no, author_id, reviewer_id, submitted_at, reviewed_at, created_at, updated_at)
+        VALUES (#{id}, #{projectId}, #{title}, #{description}, #{status}, #{diffJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler}, #{branchId}, #{targetBranch}, #{baseVersionNo}, #{authorId}, #{reviewerId}, #{submittedAt}, #{reviewedAt}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <update id="updateProposalStatus">
+        UPDATE ontology_proposal
+        SET status = #{status},
+            reviewer_id = #{reviewerId},
+            submitted_at = #{submittedAt},
+            reviewed_at = #{reviewedAt},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </update>
+
+    <select id="nextVersionNo" resultType="int">
+        SELECT COALESCE(MAX(version_no), 0) + 1 FROM ontology_version WHERE project_id = #{projectId}
+    </select>
+
+    <insert id="insertVersion">
+        INSERT INTO ontology_version (id, project_id, version_no, schema_snapshot, published_by, published_at)
+        VALUES (#{id}, #{projectId}, #{versionNo}, #{schemaSnapshot,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler}, #{publishedBy}, #{publishedAt})
+    </insert>
+
+    <select id="findLatestVersion" resultMap="VersionResultMap">
+        SELECT id,
+               project_id,
+               version_no,
+               CAST(schema_snapshot AS VARCHAR) AS schema_snapshot,
+               published_by,
+               published_at
+        FROM ontology_version
+        WHERE project_id = #{projectId}
+        ORDER BY version_no DESC
+        LIMIT 1
+    </select>
+
+    <select id="findVersion" resultMap="VersionResultMap">
+        SELECT id, project_id, version_no,
+               CAST(schema_snapshot AS VARCHAR) AS schema_snapshot,
+               published_by, published_at
+        FROM ontology_version
+        WHERE project_id = #{projectId}
+          AND id = #{versionId}
+    </select>
+</mapper>

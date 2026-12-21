@@ -1,0 +1,77 @@
+# WhartOnto 单集群集成验证/开发环境示例 (dev / staging example)
+# 同源部署示例: app / api 共用 https://whartonto.example.com
+
+image:
+  registry: "ghcr.io/mgdaaslab/whartonto"
+  pullSecrets: []
+
+api:
+  image:
+    repository: "api"
+    tag: "latest"
+    pullPolicy: "IfNotPresent"
+
+web:
+  image:
+    repository: "web"
+    tag: "latest"
+    pullPolicy: "IfNotPresent"
+
+replicaCount: 1
+
+auth:
+  strategy: "LOCAL"
+  sessionStore: "redis"
+  cookieSecure: false
+
+oauth:
+  issuerUri: "https://whartonto.example.com"
+  webBaseUri: "https://whartonto.example.com"
+
+mcp:
+  enabled: "true"
+  resourceBaseUri: "https://whartonto.example.com"
+  anonymousCatalog: "true"
+
+dataSourceSecret:
+  existingSecret: "whartonto-data-source-master-key"
+  key: "WHARTONTO_DATA_SOURCE_SECRET_KEY"
+
+redis:
+  enabled: true
+  password: ""
+  persistence:
+    enabled: false
+
+postgresql:
+  enabled: true
+  user: "whartonto"
+  password: "<replace-with-dev-db-password>"
+  database: "whartonto"
+  storage:
+    size: "10Gi"
+    storageClass: ""
+
+opensearch:
+  enabled: false
+  initialAdminPassword: ""
+  storage:
+    size: "10Gi"
+    storageClass: ""
+
+ingress:
+  enabled: true
+  className: "nginx"
+  tlsSecret: ""
+  hosts:
+    app: "whartonto.example.com"
+    api: ""
+  annotations: {}
+
+probes:
+  api:
+    livenessPath: "/actuator/health"
+    readinessPath: "/actuator/health/readiness"
+    port: 8080
+
+timezone: "Asia/Shanghai"

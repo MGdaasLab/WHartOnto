@@ -1,0 +1,199 @@
+# WhartOnto Helm Chart 默认值
+#
+# 生产环境请复制 values-prod.example.yaml 并覆盖以下敏感/环境相关字段:
+#   - image.registry / pullSecrets
+#   - dataSourceSecret.existingSecret
+#   - postgresql.password (或 postgresql.external.*)
+#   - redis.password (或 redis.external.*)
+#   - oauth.issuerUri / mcp.resourceBaseUri
+#   - ingress.hosts.* 与 ingress.tlsSecret
+
+# ---------------------------------------------------------------------------
+# 镜像仓库
+# ---------------------------------------------------------------------------
+image:
+  # 应用镜像仓库前缀,如 ghcr.io/mgdaaslab/whartonto
+  # 各组件 image.repository 相对该前缀解析为 <registry>/<repository>:<tag>
+  registry: "ghcr.io/mgdaaslab/whartonto"
+  # 拉取私有镜像用的 Secret 名称(需预先在同 namespace 创建)
+  pullSecrets: []
+
+# 应用组件镜像
+api:
+  image:
+    repository: "api"
+    tag: "latest"
+    pullPolicy: "IfNotPresent"
+  resources: {}
+  replicas: null                 # null uses the backwards-compatible replicaCount
+
+# 全局时区与数据源主加密密钥
+timezone: "Asia/Shanghai"
+# 数据源主加密密钥由集群中预先创建的 Secret 管理。
+dataSourceSecret:
+  existingSecret: ""
+  key: "WHARTONTO_DATA_SOURCE_SECRET_KEY"
+
+web:
+  image:
+    repository: "web"
+    tag: "latest"
+    pullPolicy: "IfNotPresent"
+  resources: {}
+  replicas: null                 # null uses the backwards-compatible replicaCount
+
+# ---------------------------------------------------------------------------
+# 通用配置
+# ---------------------------------------------------------------------------
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  # 是否创建 ServiceAccount(默认不创建,使用 default)
+  create: false
+  name: ""
+
+# 副本数与滚动更新
+replicaCount: 1
+
+imagePullPolicy: "IfNotPresent"
+
+# Pod 资源默认(可被各组件覆盖)
+resources: {}
+
+# ---------------------------------------------------------------------------
+# 认证策略: LOCAL (本地凭据 + 可选 LDAP 目录绑定)
+# ---------------------------------------------------------------------------
+auth:
+  strategy: "LOCAL"
+  sessionStore: "redis"      # 生产必为 redis
+  cookieSecure: true         # 生产 HTTPS 必须为 true
+  local:
+    passwordAlgorithm: "ARGON2ID"
+  ldap:
+    enabled: false
+    url: ""                  # 例如 ldap://ldap.example.com:389
+    baseDn: ""               # 例如 dc=example,dc=com
+    bindDn: ""               # 例如 cn=Manager,dc=example,dc=com
+    bindPassword: ""         # 经 Secret 注入,生产建议使用 existingSecret
+    existingSecret: ""
+    bindPasswordKey: "bind-password"
+
+# ---------------------------------------------------------------------------
+# 内置 OAuth2 授权服务器(Spring Authorization Server,WHONTO-103)
+# ---------------------------------------------------------------------------
+# issuer 对外地址:discovery 元数据、JWT iss、SAS 端点 matcher 均以此为准,
+# 必须是浏览器可达的公网地址(同源部署即 ingress 域名);与 mcp.resourceBaseUri 保持同协议同域名。
+# 留空时 API 使用 Spring 默认(http://localhost:8080,仅适合本地开发)。
+oauth:
+  issuerUri: ""                  # 例如 https://app.example.com
+  webBaseUri: ""                 # 控制台地址(未登录跳转/consent 页前缀);留空跟随 issuerUri
+
+# ---------------------------------------------------------------------------
+# MCP (Model Context Protocol) 服务端
+# ---------------------------------------------------------------------------
+# /mcp 由 web 反代同源暴露;认证为 PAT(api_token 表)与内置 OAuth 2.1 JWT 双轨。
+mcp:
+  enabled: "true"
+  # 浏览器/MCP 客户端可达的本服务公网基址(RFC 9728 protected-resource 元数据);
+  # 例如 https://app.example.com
+  resourceBaseUri: ""
+  # 匿名工具目录:无凭据放行 initialize/tools/list(宿主做目录发现),数据面仍强制 Bearer
+  anonymousCatalog: "false"
+
+# Redis 会话存储
+redis:
+  enabled: true
+  mode: inCluster                # inCluster | external
+  image:
+    repository: "redis"
+    tag: "7.2-alpine"
+    pullPolicy: "IfNotPresent"
+  # 集群内 Redis 口令;留空则无 AUTH
+  password: ""
+  persistence:
+    enabled: false           # 生产建议开启
+    size: "1Gi"
+    storageClass: ""
+  resources: {}
+  external:
+    host: ""
+    port: 6379
+    existingSecret: ""
+    passwordKey: "password"
+
+# ---------------------------------------------------------------------------
+# PostgreSQL(集群内 StatefulSet 或外部托管)
+# ---------------------------------------------------------------------------
+postgresql:
+  enabled: true
+  mode: inCluster                # inCluster | external
+  image:
+    repository: "postgres"
+    tag: "16-alpine"
+    pullPolicy: "IfNotPresent"
+  database: "whartonto"
+  user: "whartonto"
+  password: ""               # 必填(inCluster 模式),经 Secret 注入
+  storage:
+    size: "5Gi"
+    storageClass: ""
+  resources: {}
+  servicePort: 5432
+  external:
+    jdbcUrl: ""
+    existingSecret: ""
+    usernameKey: "username"
+    passwordKey: "password"
+
+# ---------------------------------------------------------------------------
+# OpenSearch(可选,对象搜索与 Funnel 注水索引)
+# ---------------------------------------------------------------------------
+opensearch:
+  enabled: false             # 默认关闭;对象搜索需要时开启
+  mode: inCluster             # inCluster | external
+  image:
+    repository: "opensearchproject/opensearch"
+    tag: "2.15.0"
+    pullPolicy: "IfNotPresent"
+  initialAdminPassword: ""   # 必填(开启时),经 Secret 注入
+  javaOpts: "-Xms512m -Xmx512m"
+  storage:
+    size: "10Gi"
+    storageClass: ""
+  resources: {}
+  external:
+    url: ""
+
+# ---------------------------------------------------------------------------
+# Ingress 与 TLS
+# ---------------------------------------------------------------------------
+ingress:
+  enabled: false
+  className: "nginx"                # Ingress Controller 类名
+  tlsSecret: ""                     # TLS 证书 Secret 名称
+  # 各入口域名;留空则不加对应 host 规则
+  hosts:
+    app: ""                          # Web 控制台(推荐同源反代 /api /mcp /oauth2)
+    api: ""                          # API(可选独立域名)
+  annotations: {}
+    # cert-manager.io/cluster-issuer: letsencrypt-prod
+
+# ---------------------------------------------------------------------------
+# 健康探针 / 生命周期
+# ---------------------------------------------------------------------------
+probes:
+  api:
+    livenessPath: "/actuator/health"
+    readinessPath: "/actuator/health/readiness"
+    port: 8080
+
+# 命名空间(可选,由 .Release.Namespace 决定,通常无需显式声明)
+namespace:
+  enabled: false
+  name: ""
+
+# 容忍度与亲和性(可全局覆盖)
+tolerations: []
+affinity: {}
+nodeSelector: {}

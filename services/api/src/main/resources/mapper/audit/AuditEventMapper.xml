@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.audit.mapper.AuditEventMapper">
+    <resultMap id="AuditEventResultMap" type="com.mgdaas.whartonto.audit.model.AuditEvent">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="actorId" column="actor_id"/>
+        <result property="actorDisplayName" column="actor_display_name"/>
+        <result property="eventType" column="event_type"/>
+        <result property="resourceType" column="resource_type"/>
+        <result property="resourceId" column="resource_id"/>
+        <result property="payloadJson" column="payload_json"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insertAuditEvent">
+        INSERT INTO audit_event (id, project_id, actor_id, event_type, resource_type, resource_id, payload_json, created_at)
+        VALUES (#{id}, #{projectId}, #{actorId}, #{eventType}, #{resourceType}, #{resourceId}, #{payloadJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler}, #{createdAt})
+    </insert>
+
+    <select id="findAuditEvents" resultMap="AuditEventResultMap">
+        SELECT ae.id,
+               ae.project_id,
+               ae.actor_id,
+               ua.display_name AS actor_display_name,
+               ae.event_type,
+               ae.resource_type,
+               ae.resource_id,
+               CAST(ae.payload_json AS VARCHAR) AS payload_json,
+               ae.created_at
+        FROM audit_event ae
+        LEFT JOIN user_account ua ON ua.id = ae.actor_id
+        WHERE ae.project_id = #{projectId}
+        ORDER BY ae.created_at DESC
+        LIMIT #{limit}
+    </select>
+</mapper>
