@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.identity.mapper.OAuthConsentMapper">
+
+    <select id="findById" resultType="map">
+        SELECT registered_client_id, principal_name, authorities, created_at
+        FROM oauth_consent
+        WHERE registered_client_id = #{registeredClientId}
+          AND principal_name = #{principalName}
+    </select>
+
+    <select id="findByPrincipal" resultType="map">
+        SELECT registered_client_id, principal_name, authorities, created_at
+        FROM oauth_consent
+        WHERE principal_name = #{principalName}
+        ORDER BY created_at DESC
+    </select>
+
+    <insert id="insert">
+        INSERT INTO oauth_consent (registered_client_id, principal_name, authorities)
+        VALUES (#{registeredClientId}, #{principalName}, #{authorities})
+    </insert>
+
+    <delete id="deleteById">
+        DELETE FROM oauth_consent
+        WHERE registered_client_id = #{registeredClientId}
+          AND principal_name = #{principalName}
+    </delete>
+
+    <delete id="deleteByClient">
+        DELETE FROM oauth_consent
+        WHERE registered_client_id = #{registeredClientId}
+    </delete>
+
+</mapper>

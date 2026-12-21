@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.identity.mapper.ApiTokenMapper">
+
+    <resultMap id="ApiTokenResultMap" type="com.mgdaas.whartonto.identity.model.ApiToken">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="name" column="name"/>
+        <result property="tokenHash" column="token_hash"/>
+        <result property="scopes" column="scopes"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="lastUsedAt" column="last_used_at"/>
+        <result property="revokedAt" column="revoked_at"/>
+    </resultMap>
+
+    <select id="findActiveByTokenHash" resultMap="ApiTokenResultMap">
+        SELECT id, user_id, name, token_hash, scopes, created_at, last_used_at, revoked_at
+        FROM api_token
+        WHERE token_hash = #{tokenHash}
+          AND revoked_at IS NULL
+    </select>
+
+    <select id="findByUserId" resultMap="ApiTokenResultMap">
+        SELECT id, user_id, name, token_hash, scopes, created_at, last_used_at, revoked_at
+        FROM api_token
+        WHERE user_id = #{userId}
+        ORDER BY created_at DESC, id
+    </select>
+
+    <insert id="insert">
+        INSERT INTO api_token (id, user_id, name, token_hash, scopes, created_at)
+        VALUES (#{token.id}, #{token.userId}, #{token.name}, #{token.tokenHash}, #{token.scopes}, #{token.createdAt})
+    </insert>
+
+    <update id="touchLastUsed">
+        UPDATE api_token
+        SET last_used_at = now()
+        WHERE id = #{tokenId}
+    </update>
+
+    <update id="revoke">
+        UPDATE api_token
+        SET revoked_at = now()
+        WHERE id = #{tokenId}
+          AND user_id = #{userId}
+          AND revoked_at IS NULL
+    </update>
+
+</mapper>

@@ -1,0 +1,15 @@
+apiVersion: v2
+name: whartonto
+description: WhartOnto 企业级本体论数据运营平台 - API、Web 控制台、内置 OAuth2/MCP 与数据层的 Kubernetes 部署
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - whartonto
+  - ontology
+  - mcp
+home: https://github.com/mgdaaslab/whartonto
+sources:
+  - https://github.com/mgdaaslab/whartonto
+maintainers:
+  - name: mgdaaslab

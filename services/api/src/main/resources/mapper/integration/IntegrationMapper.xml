@@ -1,0 +1,912 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.integration.mapper.IntegrationMapper">
+    <resultMap id="DataSourceResultMap" type="com.mgdaas.whartonto.integration.model.DataSource">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="name" column="name"/>
+        <result property="code" column="code"/>
+        <result property="type" column="type"/>
+        <result property="configJson" column="config_json"/>
+        <result property="externalRefJson" column="external_ref_json"/>
+        <result property="configVersion" column="config_version"/>
+        <result property="status" column="status"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="DataSourceSecretResultMap" type="com.mgdaas.whartonto.integration.model.DataSourceSecret">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="dataSourceId" column="data_source_id"/>
+        <result property="secretKey" column="secret_key"/>
+        <result property="secretRef" column="secret_ref"/>
+        <result property="secretFormat" column="secret_format"/>
+        <result property="keyVersion" column="key_version"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="DataSchemaSnapshotResultMap" type="com.mgdaas.whartonto.integration.model.DataSchemaSnapshot">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="dataSourceId" column="data_source_id"/>
+        <result property="snapshotJson" column="snapshot_json"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <resultMap id="DataDatasetResultMap" type="com.mgdaas.whartonto.integration.model.DataDataset">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="dataSourceId" column="data_source_id"/>
+        <result property="schemaSnapshotId" column="schema_snapshot_id"/>
+        <result property="code" column="code"/>
+        <result property="name" column="name"/>
+        <result property="datasetType" column="dataset_type"/>
+        <result property="externalName" column="external_name"/>
+        <result property="locatorJson" column="locator_json"/>
+        <result property="syncMode" column="sync_mode"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="DataFieldResultMap" type="com.mgdaas.whartonto.integration.model.DataField">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="datasetId" column="dataset_id"/>
+        <result property="schemaSnapshotId" column="schema_snapshot_id"/>
+        <result property="code" column="code"/>
+        <result property="name" column="name"/>
+        <result property="dataType" column="data_type"/>
+        <result property="nullable" column="nullable"/>
+        <result property="ordinal" column="ordinal"/>
+        <result property="rawType" column="raw_type"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <resultMap id="OntologyMappingResultMap" type="com.mgdaas.whartonto.integration.model.OntologyMapping">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="datasetId" column="dataset_id"/>
+        <result property="objectTypeId" column="object_type_id"/>
+        <result property="name" column="name"/>
+        <result property="status" column="status"/>
+        <result property="schemaSnapshotId" column="schema_snapshot_id"/>
+        <result property="operationFieldId" column="operation_field_id"/>
+        <result property="missingRowPolicy" column="missing_row_policy"/>
+        <result property="sourcePriority" column="source_priority"/>
+        <result property="conflictPolicy" column="conflict_policy"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="OntologyMappingFieldResultMap" type="com.mgdaas.whartonto.integration.model.OntologyMappingField">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="mappingId" column="mapping_id"/>
+        <result property="sourceFieldId" column="source_field_id"/>
+        <result property="targetPropertyId" column="target_property_id"/>
+        <result property="fieldRole" column="field_role"/>
+        <result property="transformExpression" column="transform_expression"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <resultMap id="OntologyMappingDraftResultMap" type="com.mgdaas.whartonto.integration.model.OntologyMappingDraft">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="mappingId" column="mapping_id"/>
+        <result property="schemaSnapshotId" column="schema_snapshot_id"/>
+        <result property="name" column="name"/>
+        <result property="operationFieldId" column="operation_field_id"/>
+        <result property="missingRowPolicy" column="missing_row_policy"/>
+        <result property="sourcePriority" column="source_priority"/>
+        <result property="conflictPolicy" column="conflict_policy"/>
+        <result property="rebasedFromSchemaSnapshotId" column="rebased_from_schema_snapshot_id"/>
+        <result property="rebaseWarningsJson" column="rebase_warnings_json"/>
+        <result property="baseMappingUpdatedAt" column="base_mapping_updated_at"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="updatedBy" column="updated_by"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="OntologyMappingDraftFieldResultMap" type="com.mgdaas.whartonto.integration.model.OntologyMappingDraftField">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="draftId" column="draft_id"/>
+        <result property="sourceFieldId" column="source_field_id"/>
+        <result property="targetPropertyId" column="target_property_id"/>
+        <result property="fieldRole" column="field_role"/>
+        <result property="transformExpression" column="transform_expression"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <resultMap id="OntologyMappingDraftLinkResultMap" type="com.mgdaas.whartonto.integration.model.OntologyMappingDraftLink">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="draftId" column="draft_id"/>
+        <result property="linkTypeId" column="link_type_id"/>
+        <result property="sourceFieldId" column="source_field_id"/>
+        <result property="direction" column="direction"/>
+        <result property="referencedObjectTypeId" column="referenced_object_type_id"/>
+        <result property="referencedIdentityPropertyId" column="referenced_identity_property_id"/>
+        <result property="orphanPolicy" column="orphan_policy"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <sql id="DataSourceColumns">
+        id,
+        project_id,
+        name,
+        code,
+        type,
+        CAST(config_json AS VARCHAR) AS config_json,
+        CAST(external_ref_json AS VARCHAR) AS external_ref_json,
+        config_version,
+        status,
+        created_by,
+        created_at,
+        updated_at
+    </sql>
+
+    <sql id="DataSchemaSnapshotColumns">
+        id,
+        project_id,
+        data_source_id,
+        CAST(snapshot_json AS VARCHAR) AS snapshot_json,
+        created_by,
+        created_at
+    </sql>
+
+    <sql id="DataDatasetColumns">
+        id,
+        project_id,
+        data_source_id,
+        schema_snapshot_id,
+        code,
+        name,
+        dataset_type,
+        external_name,
+        CAST(locator_json AS VARCHAR) AS locator_json,
+        sync_mode,
+        created_at,
+        updated_at
+    </sql>
+
+    <sql id="DataFieldColumns">
+        id,
+        project_id,
+        dataset_id,
+        schema_snapshot_id,
+        code,
+        name,
+        data_type,
+        nullable,
+        ordinal,
+        raw_type,
+        created_at
+    </sql>
+
+    <sql id="OntologyMappingColumns">
+        id,
+        project_id,
+        dataset_id,
+        object_type_id,
+        name,
+        status,
+        schema_snapshot_id,
+        operation_field_id,
+        missing_row_policy,
+        source_priority,
+        conflict_policy,
+        created_by,
+        created_at,
+        updated_at
+    </sql>
+
+    <sql id="OntologyMappingFieldColumns">
+        id,
+        project_id,
+        mapping_id,
+        source_field_id,
+        target_property_id,
+        field_role,
+        transform_expression,
+        created_at
+    </sql>
+
+    <sql id="OntologyMappingDraftColumns">
+        id,
+        project_id,
+        mapping_id,
+        schema_snapshot_id,
+        name,
+        operation_field_id,
+        missing_row_policy,
+        source_priority,
+        conflict_policy,
+        rebased_from_schema_snapshot_id,
+        CAST(rebase_warnings_json AS VARCHAR) AS rebase_warnings_json,
+        base_mapping_updated_at,
+        created_by,
+        updated_by,
+        created_at,
+        updated_at
+    </sql>
+
+    <insert id="insertDataSource">
+        INSERT INTO data_source (
+            id,
+            project_id,
+            name,
+            code,
+            type,
+            config_json,
+            external_ref_json,
+            config_version,
+            status,
+            created_by,
+            created_at,
+            updated_at
+        )
+        VALUES (
+            #{id},
+            #{projectId},
+            #{name},
+            #{code},
+            #{type},
+            #{configJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{externalRefJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{configVersion},
+            #{status},
+            #{createdBy},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+
+    <select id="findDataSource" resultMap="DataSourceResultMap">
+        SELECT
+        <include refid="DataSourceColumns"/>
+        FROM data_source
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </select>
+
+    <select id="findDataSourceByCode" resultMap="DataSourceResultMap">
+        SELECT
+        <include refid="DataSourceColumns"/>
+        FROM data_source
+        WHERE project_id = #{projectId}
+          AND code = #{code}
+    </select>
+
+    <select id="findDataSources" resultMap="DataSourceResultMap">
+        SELECT
+        <include refid="DataSourceColumns"/>
+        FROM data_source
+        WHERE project_id = #{projectId}
+        ORDER BY created_at DESC
+    </select>
+
+    <update id="updateDataSource">
+        UPDATE data_source
+        SET name = #{name},
+            status = #{status},
+            config_json = #{configJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            external_ref_json = #{externalRefJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            config_version = #{configVersion},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </update>
+
+    <delete id="deleteDataSource">
+        DELETE FROM data_source
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </delete>
+
+    <insert id="upsertDataSourceSecret" databaseId="postgresql">
+        INSERT INTO data_source_secret (
+            id, project_id, data_source_id, secret_key, secret_ref,
+            secret_format, key_version, created_at, updated_at
+        ) VALUES (
+            #{id}, #{projectId}, #{dataSourceId}, #{secretKey}, #{secretRef},
+            #{secretFormat}, #{keyVersion}, #{createdAt}, #{updatedAt}
+        )
+        ON CONFLICT (data_source_id, secret_key) DO UPDATE SET
+            secret_ref = EXCLUDED.secret_ref,
+            secret_format = EXCLUDED.secret_format,
+            key_version = EXCLUDED.key_version,
+            updated_at = EXCLUDED.updated_at
+        WHERE data_source_secret.project_id = EXCLUDED.project_id
+    </insert>
+
+    <insert id="upsertDataSourceSecret" databaseId="h2">
+        MERGE INTO data_source_secret (
+            id, project_id, data_source_id, secret_key, secret_ref,
+            secret_format, key_version, created_at, updated_at
+        ) KEY (data_source_id, secret_key) VALUES (
+            #{id}, #{projectId}, #{dataSourceId}, #{secretKey}, #{secretRef},
+            #{secretFormat}, #{keyVersion}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <select id="findDataSourceSecrets" resultMap="DataSourceSecretResultMap">
+        SELECT id, project_id, data_source_id, secret_key, secret_ref,
+               secret_format, key_version, created_at, updated_at
+        FROM data_source_secret
+        WHERE project_id = #{projectId}
+          AND data_source_id = #{dataSourceId}
+        ORDER BY secret_key
+    </select>
+
+    <delete id="deleteDataSourceSecrets">
+        DELETE FROM data_source_secret
+        WHERE project_id = #{projectId}
+          AND data_source_id = #{dataSourceId}
+    </delete>
+
+    <select id="findDataSourcesForSecretMigration" resultMap="DataSourceResultMap">
+        SELECT
+        <include refid="DataSourceColumns"/>
+        FROM data_source
+        WHERE config_version &lt; 2
+        ORDER BY created_at, id
+    </select>
+
+    <update id="updateDataSourceSanitizedConfig" databaseId="postgresql">
+        UPDATE data_source
+        SET config_json = #{configJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            config_version = #{configVersion},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </update>
+
+    <update id="updateDataSourceSanitizedConfig" databaseId="h2">
+        UPDATE data_source
+        SET config_json = #{configJson} FORMAT JSON,
+            config_version = #{configVersion},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </update>
+
+    <insert id="insertSchemaSnapshot">
+        INSERT INTO data_schema_snapshot (
+            id,
+            project_id,
+            data_source_id,
+            snapshot_json,
+            created_by,
+            created_at
+        )
+        VALUES (
+            #{id},
+            #{projectId},
+            #{dataSourceId},
+            #{snapshotJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{createdBy},
+            #{createdAt}
+        )
+    </insert>
+
+    <insert id="insertDataset">
+        INSERT INTO data_dataset (
+            id,
+            project_id,
+            data_source_id,
+            schema_snapshot_id,
+            code,
+            name,
+            dataset_type,
+            external_name,
+            locator_json,
+            sync_mode,
+            created_at,
+            updated_at
+        )
+        VALUES (
+            #{id},
+            #{projectId},
+            #{dataSourceId},
+            #{schemaSnapshotId},
+            #{code},
+            #{name},
+            #{datasetType},
+            #{externalName},
+            #{locatorJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{syncMode},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+
+    <update id="updateDataset">
+        UPDATE data_dataset
+        SET schema_snapshot_id = #{schemaSnapshotId},
+            name = #{name},
+            dataset_type = #{datasetType},
+            external_name = #{externalName},
+            locator_json = #{locatorJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            sync_mode = #{syncMode},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND data_source_id = #{dataSourceId}
+          AND id = #{id}
+    </update>
+
+    <select id="findDatasetBySourceAndCode" resultMap="DataDatasetResultMap">
+        SELECT
+        <include refid="DataDatasetColumns"/>
+        FROM data_dataset
+        WHERE project_id = #{projectId}
+          AND data_source_id = #{dataSourceId}
+          AND code = #{code}
+    </select>
+
+    <delete id="deleteFieldsByDataset">
+        DELETE FROM data_field
+        WHERE project_id = #{projectId}
+          AND dataset_id = #{datasetId}
+    </delete>
+
+    <insert id="insertField">
+        INSERT INTO data_field (
+            id,
+            project_id,
+            dataset_id,
+            schema_snapshot_id,
+            code,
+            name,
+            data_type,
+            nullable,
+            ordinal,
+            raw_type,
+            created_at
+        )
+        VALUES (
+            #{id},
+            #{projectId},
+            #{datasetId},
+            #{schemaSnapshotId},
+            #{code},
+            #{name},
+            #{dataType},
+            #{nullable},
+            #{ordinal},
+            #{rawType},
+            #{createdAt}
+        )
+    </insert>
+
+    <select id="findDatasets" resultMap="DataDatasetResultMap">
+        SELECT
+        <include refid="DataDatasetColumns"/>
+        FROM data_dataset d
+        WHERE d.project_id = #{projectId}
+        ORDER BY data_source_id ASC, code ASC
+    </select>
+
+    <select id="findDataset" resultMap="DataDatasetResultMap">
+        SELECT
+        <include refid="DataDatasetColumns"/>
+        FROM data_dataset d
+        WHERE d.project_id = #{projectId}
+          AND d.id = #{id}
+    </select>
+
+    <select id="findFields" resultMap="DataFieldResultMap">
+        SELECT
+            f.id,
+            f.project_id,
+            f.dataset_id,
+            f.schema_snapshot_id,
+            f.code,
+            f.name,
+            f.data_type,
+            f.nullable,
+            f.ordinal,
+            f.raw_type,
+            f.created_at
+        FROM data_field f
+        JOIN data_dataset d
+          ON d.project_id = f.project_id
+         AND d.id = f.dataset_id
+        WHERE f.project_id = #{projectId}
+          AND f.dataset_id = #{datasetId}
+          AND f.schema_snapshot_id = d.schema_snapshot_id
+        ORDER BY f.ordinal ASC, f.code ASC
+    </select>
+
+    <select id="findFieldsBySchemaSnapshot" resultMap="DataFieldResultMap">
+        SELECT
+        <include refid="DataFieldColumns"/>
+        FROM data_field
+        WHERE project_id = #{projectId}
+          AND dataset_id = #{datasetId}
+          AND schema_snapshot_id = #{schemaSnapshotId}
+        ORDER BY ordinal ASC, code ASC
+    </select>
+
+    <select id="findField" resultMap="DataFieldResultMap">
+        SELECT
+        <include refid="DataFieldColumns"/>
+        FROM data_field
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </select>
+
+    <select id="findSchemaSnapshot" resultMap="DataSchemaSnapshotResultMap">
+        SELECT
+        <include refid="DataSchemaSnapshotColumns"/>
+        FROM data_schema_snapshot
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </select>
+
+    <insert id="insertOntologyMapping">
+        INSERT INTO ontology_mapping (
+            id,
+            project_id,
+            dataset_id,
+            object_type_id,
+            name,
+            status,
+            schema_snapshot_id,
+            operation_field_id,
+            missing_row_policy,
+            source_priority,
+            conflict_policy,
+            created_by,
+            created_at,
+            updated_at
+        )
+        VALUES (
+            #{id},
+            #{projectId},
+            #{datasetId},
+            #{objectTypeId},
+            #{name},
+            #{status},
+            #{schemaSnapshotId},
+            #{operationFieldId},
+            #{missingRowPolicy},
+            #{sourcePriority},
+            #{conflictPolicy},
+            #{createdBy},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+
+    <insert id="insertOntologyMappingField">
+        INSERT INTO ontology_mapping_field (
+            id,
+            project_id,
+            mapping_id,
+            source_field_id,
+            target_property_id,
+            field_role,
+            transform_expression,
+            created_at
+        )
+        VALUES (
+            #{id},
+            #{projectId},
+            #{mappingId},
+            #{sourceFieldId},
+            #{targetPropertyId},
+            #{fieldRole},
+            #{transformExpression},
+            #{createdAt}
+        )
+    </insert>
+
+    <insert id="insertOntologyMappingDraft">
+        INSERT INTO ontology_mapping_draft (
+            id, project_id, mapping_id, schema_snapshot_id, name, operation_field_id,
+            missing_row_policy, source_priority, conflict_policy,
+            rebased_from_schema_snapshot_id, rebase_warnings_json, base_mapping_updated_at,
+            created_by, updated_by, created_at, updated_at
+        ) VALUES (
+            #{id}, #{projectId}, #{mappingId}, #{schemaSnapshotId}, #{name}, #{operationFieldId},
+            #{missingRowPolicy}, #{sourcePriority}, #{conflictPolicy},
+            #{rebasedFromSchemaSnapshotId},
+            #{rebaseWarningsJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{baseMappingUpdatedAt}, #{createdBy}, #{updatedBy}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <select id="findOntologyMappingDraft" resultMap="OntologyMappingDraftResultMap">
+        SELECT <include refid="OntologyMappingDraftColumns"/>
+        FROM ontology_mapping_draft
+        WHERE project_id = #{projectId}
+          AND mapping_id = #{mappingId}
+    </select>
+
+    <select id="lockOntologyMappingDraft" resultMap="OntologyMappingDraftResultMap">
+        SELECT <include refid="OntologyMappingDraftColumns"/>
+        FROM ontology_mapping_draft
+        WHERE project_id = #{projectId}
+          AND mapping_id = #{mappingId}
+        FOR UPDATE
+    </select>
+
+    <update id="updateOntologyMappingDraft">
+        UPDATE ontology_mapping_draft
+        SET schema_snapshot_id = #{schemaSnapshotId},
+            name = #{name},
+            operation_field_id = #{operationFieldId},
+            missing_row_policy = #{missingRowPolicy},
+            source_priority = #{sourcePriority},
+            conflict_policy = #{conflictPolicy},
+            rebased_from_schema_snapshot_id = #{rebasedFromSchemaSnapshotId},
+            rebase_warnings_json = #{rebaseWarningsJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            base_mapping_updated_at = #{baseMappingUpdatedAt},
+            updated_by = #{updatedBy},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+          AND mapping_id = #{mappingId}
+    </update>
+
+    <insert id="insertOntologyMappingDraftField">
+        INSERT INTO ontology_mapping_draft_field (
+            id, project_id, draft_id, source_field_id, target_property_id,
+            field_role, transform_expression, created_at
+        ) VALUES (
+            #{id}, #{projectId}, #{draftId}, #{sourceFieldId}, #{targetPropertyId},
+            #{fieldRole}, #{transformExpression}, #{createdAt}
+        )
+    </insert>
+
+    <select id="findOntologyMappingDraftFields" resultMap="OntologyMappingDraftFieldResultMap">
+        SELECT id, project_id, draft_id, source_field_id, target_property_id,
+               field_role, transform_expression, created_at
+        FROM ontology_mapping_draft_field
+        WHERE project_id = #{projectId}
+          AND draft_id = #{draftId}
+        ORDER BY created_at, id
+    </select>
+
+    <delete id="deleteOntologyMappingDraftFields">
+        DELETE FROM ontology_mapping_draft_field
+        WHERE project_id = #{projectId}
+          AND draft_id = #{draftId}
+    </delete>
+
+    <insert id="insertOntologyMappingDraftLink">
+        INSERT INTO ontology_mapping_draft_link (
+            id, project_id, draft_id, link_type_id, source_field_id, direction,
+            referenced_object_type_id, referenced_identity_property_id, orphan_policy, created_at
+        ) VALUES (
+            #{id}, #{projectId}, #{draftId}, #{linkTypeId}, #{sourceFieldId}, #{direction},
+            #{referencedObjectTypeId}, #{referencedIdentityPropertyId}, #{orphanPolicy}, #{createdAt}
+        )
+    </insert>
+
+    <select id="findOntologyMappingDraftLinks" resultMap="OntologyMappingDraftLinkResultMap">
+        SELECT id, project_id, draft_id, link_type_id, source_field_id, direction,
+               referenced_object_type_id, referenced_identity_property_id, orphan_policy, created_at
+        FROM ontology_mapping_draft_link
+        WHERE project_id = #{projectId}
+          AND draft_id = #{draftId}
+        ORDER BY created_at, id
+    </select>
+
+    <delete id="deleteOntologyMappingDraftLinks">
+        DELETE FROM ontology_mapping_draft_link
+        WHERE project_id = #{projectId}
+          AND draft_id = #{draftId}
+    </delete>
+
+    <delete id="deleteOntologyMappingDraft">
+        DELETE FROM ontology_mapping_draft
+        WHERE project_id = #{projectId}
+          AND mapping_id = #{mappingId}
+    </delete>
+
+    <resultMap id="OntologyLinkMappingResultMap" type="com.mgdaas.whartonto.integration.model.OntologyLinkMapping">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="mappingId" column="mapping_id"/>
+        <result property="linkTypeId" column="link_type_id"/>
+        <result property="sourceFieldId" column="source_field_id"/>
+        <result property="direction" column="direction"/>
+        <result property="referencedObjectTypeId" column="referenced_object_type_id"/>
+        <result property="referencedIdentityPropertyId" column="referenced_identity_property_id"/>
+        <result property="orphanPolicy" column="orphan_policy"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insertOntologyLinkMapping">
+        INSERT INTO ontology_link_mapping (
+            id, project_id, mapping_id, link_type_id, source_field_id, direction,
+            referenced_object_type_id, referenced_identity_property_id, orphan_policy, created_at
+        ) VALUES (
+            #{id}, #{projectId}, #{mappingId}, #{linkTypeId}, #{sourceFieldId}, #{direction},
+            #{referencedObjectTypeId}, #{referencedIdentityPropertyId}, #{orphanPolicy}, #{createdAt}
+        )
+    </insert>
+
+    <update id="updateOntologyLinkMapping">
+        UPDATE ontology_link_mapping
+        SET link_type_id = #{linkTypeId},
+            source_field_id = #{sourceFieldId},
+            direction = #{direction},
+            referenced_object_type_id = #{referencedObjectTypeId},
+            referenced_identity_property_id = #{referencedIdentityPropertyId},
+            orphan_policy = #{orphanPolicy}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+          AND mapping_id = #{mappingId}
+    </update>
+
+    <delete id="deleteOntologyLinkMapping">
+        DELETE FROM ontology_link_mapping
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </delete>
+
+    <select id="countOntologyLinkMappingRuntimeReferences" resultType="int">
+        SELECT
+            (SELECT COUNT(*) FROM funnel_run_link_candidate WHERE link_mapping_id = #{id})
+          + (SELECT COUNT(*) FROM object_link WHERE project_id = #{projectId} AND link_mapping_id = #{id})
+          + (SELECT COUNT(*) FROM unresolved_object_link WHERE project_id = #{projectId} AND link_mapping_id = #{id})
+          + (SELECT COUNT(*)
+             FROM object_link_source_state state
+             JOIN object_link link ON link.id = state.object_link_id
+             WHERE state.project_id = #{projectId}
+               AND state.link_mapping_id = #{id}
+               AND link.project_id = #{projectId})
+    </select>
+
+    <select id="findOntologyLinkMappings" resultMap="OntologyLinkMappingResultMap">
+        SELECT id, project_id, mapping_id, link_type_id, source_field_id, direction,
+               referenced_object_type_id, referenced_identity_property_id, orphan_policy, created_at
+        FROM ontology_link_mapping
+        WHERE project_id = #{projectId}
+          AND mapping_id = #{mappingId}
+        ORDER BY created_at, id
+    </select>
+
+    <select id="lockOntologyLinkType" resultType="java.util.UUID">
+        SELECT id
+        FROM ontology_link_type
+        WHERE project_id = #{projectId}
+          AND id = #{linkTypeId}
+        FOR UPDATE
+    </select>
+
+    <select id="countOtherActiveLinkMappingOwners" resultType="int">
+        SELECT COUNT(*)
+        FROM ontology_link_mapping lm
+        JOIN ontology_mapping m
+          ON m.project_id = lm.project_id
+         AND m.id = lm.mapping_id
+        WHERE lm.project_id = #{projectId}
+          AND lm.link_type_id = #{linkTypeId}
+          AND lm.mapping_id &lt;&gt; #{mappingId}
+          AND m.status = 'ACTIVE'
+    </select>
+
+    <select id="findOntologyMappings" resultMap="OntologyMappingResultMap">
+        SELECT
+        <include refid="OntologyMappingColumns"/>
+        FROM ontology_mapping
+        WHERE project_id = #{projectId}
+        ORDER BY updated_at DESC, created_at DESC
+    </select>
+
+    <select id="findLegacyMappingDrafts" resultMap="OntologyMappingResultMap">
+        SELECT
+        <include refid="OntologyMappingColumns"/>
+        FROM ontology_mapping
+        WHERE project_id = #{projectId}
+          AND object_type_id = #{objectTypeId}
+          AND dataset_id = #{datasetId}
+          AND status = 'DRAFT'
+        ORDER BY updated_at DESC, id ASC
+    </select>
+
+    <update id="archiveLegacyMappingDrafts">
+        UPDATE ontology_mapping
+        SET status = 'ARCHIVED',
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND object_type_id = #{objectTypeId}
+          AND dataset_id = #{datasetId}
+          AND status = 'DRAFT'
+          AND id IN
+          <foreach collection="ids" item="id" open="(" separator="," close=")">
+              #{id}
+          </foreach>
+    </update>
+
+    <select id="findOntologyMapping" resultMap="OntologyMappingResultMap">
+        SELECT
+        <include refid="OntologyMappingColumns"/>
+        FROM ontology_mapping
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </select>
+
+    <select id="lockOntologyMapping" resultMap="OntologyMappingResultMap">
+        SELECT
+        <include refid="OntologyMappingColumns"/>
+        FROM ontology_mapping
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+        FOR UPDATE
+    </select>
+
+    <select id="findOntologyMappingFields" resultMap="OntologyMappingFieldResultMap">
+        SELECT
+        <include refid="OntologyMappingFieldColumns"/>
+        FROM ontology_mapping_field
+        WHERE project_id = #{projectId}
+          AND mapping_id = #{mappingId}
+        ORDER BY created_at ASC, id ASC
+    </select>
+
+    <update id="updateOntologyMappingDefinition">
+        UPDATE ontology_mapping
+        SET dataset_id = #{datasetId},
+            object_type_id = #{objectTypeId},
+            name = #{name},
+            schema_snapshot_id = #{schemaSnapshotId},
+            operation_field_id = #{operationFieldId},
+            missing_row_policy = #{missingRowPolicy},
+            source_priority = #{sourcePriority},
+            conflict_policy = #{conflictPolicy},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </update>
+
+    <delete id="deleteOntologyMappingFields">
+        DELETE FROM ontology_mapping_field
+        WHERE project_id = #{projectId}
+          AND mapping_id = #{mappingId}
+    </delete>
+
+    <update id="updateOntologyMappingStatus">
+        UPDATE ontology_mapping
+        SET status = #{status},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </update>
+
+    <update id="updateOntologyMappingStatusIfCurrent">
+        UPDATE ontology_mapping
+        SET status = #{status},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+          AND status = #{expectedStatus}
+    </update>
+
+    <select id="countOtherActiveMappings" resultType="int">
+        SELECT COUNT(*)
+        FROM ontology_mapping
+        WHERE project_id = #{projectId}
+          AND object_type_id = #{objectTypeId}
+          AND id != #{mappingId}
+          AND status = 'ACTIVE'
+    </select>
+
+    <select id="countActiveFunnelRunsByMapping" resultType="int">
+        SELECT COUNT(*)
+        FROM funnel_run
+        WHERE project_id = #{projectId}
+          AND mapping_id = #{mappingId}
+          AND status IN ('PENDING', 'RUNNING')
+    </select>
+</mapper>

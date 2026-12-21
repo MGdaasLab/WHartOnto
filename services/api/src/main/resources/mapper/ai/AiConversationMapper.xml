@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.ai.mapper.AiConversationMapper">
+    <resultMap id="AiConversationResultMap" type="com.mgdaas.whartonto.ai.model.AiConversation">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="branchId" column="branch_id"/>
+        <result property="title" column="title"/>
+        <result property="status" column="status"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="deletedAt" column="deleted_at"/>
+    </resultMap>
+
+    <resultMap id="AiMessageResultMap" type="com.mgdaas.whartonto.ai.model.AiMessage">
+        <id property="id" column="id"/>
+        <result property="conversationId" column="conversation_id"/>
+        <result property="role" column="role"/>
+        <result property="content" column="content"/>
+        <result property="toolEventsJson" column="tool_events_json"/>
+        <result property="segmentsJson" column="segments_json"/>
+        <result property="usageJson" column="usage_json"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <insert id="insertConversation" parameterType="com.mgdaas.whartonto.ai.model.AiConversation">
+        INSERT INTO ai_conversation (
+            id,
+            project_id,
+            branch_id,
+            title,
+            status,
+            created_by,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{id},
+            #{projectId},
+            #{branchId},
+            #{title},
+            #{status},
+            #{createdBy},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+
+    <select id="findConversations" resultMap="AiConversationResultMap">
+        SELECT *
+        FROM ai_conversation
+        WHERE project_id = #{projectId}
+          AND branch_id = #{branchId}
+          AND deleted_at IS NULL
+        ORDER BY updated_at DESC, created_at DESC, id DESC
+    </select>
+
+    <select id="findConversation" resultMap="AiConversationResultMap">
+        SELECT *
+        FROM ai_conversation
+        WHERE id = #{id}
+          AND project_id = #{projectId}
+          AND branch_id = #{branchId}
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="findConversationByProject" resultMap="AiConversationResultMap">
+        SELECT *
+        FROM ai_conversation
+        WHERE id = #{id}
+          AND project_id = #{projectId}
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="findLatestConversation" resultMap="AiConversationResultMap">
+        SELECT *
+        FROM ai_conversation
+        WHERE project_id = #{projectId}
+          AND branch_id = #{branchId}
+          AND status = 'ACTIVE'
+          AND deleted_at IS NULL
+        ORDER BY updated_at DESC, created_at DESC, id DESC
+        LIMIT 1
+    </select>
+
+    <update id="renameConversation">
+        UPDATE ai_conversation
+        SET title = #{title},
+            updated_at = now()
+        WHERE id = #{id}
+          AND project_id = #{projectId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="softDeleteConversation">
+        UPDATE ai_conversation
+        SET deleted_at = now(),
+            updated_at = now()
+        WHERE id = #{id}
+          AND project_id = #{projectId}
+          AND deleted_at IS NULL
+    </update>
+
+    <update id="touchConversation">
+        UPDATE ai_conversation
+        SET updated_at = now()
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
+
+    <insert id="insertMessage" parameterType="com.mgdaas.whartonto.ai.model.AiMessage">
+        INSERT INTO ai_message (
+            id,
+            conversation_id,
+            role,
+            content,
+            tool_events_json,
+            segments_json,
+            usage_json,
+            created_at
+        ) VALUES (
+            #{id},
+            #{conversationId},
+            #{role},
+            #{content},
+            #{toolEventsJson},
+            #{segmentsJson},
+            #{usageJson},
+            #{createdAt}
+        )
+    </insert>
+
+    <select id="findMessages" resultMap="AiMessageResultMap">
+        SELECT *
+        FROM ai_message
+        WHERE conversation_id = #{conversationId}
+        ORDER BY created_at ASC, id ASC
+    </select>
+</mapper>

@@ -1,0 +1,165 @@
+# =============================================================================
+# WHartOnto Quickstart — one-command local sandbox
+#
+#   git clone https://github.com/mgdaaslab/whartonto.git
+#   cd whartonto
+#   docker compose -f infra/quickstart.yml up -d --build
+#   → http://localhost:5173   (admin / admin, analyst / analyst)
+#
+# Starts: postgres + redis + whartonto-api (Spring Boot, :8080, /mcp) + whartonto-web
+# (nginx SPA, :5173). API and Web images are built from source through
+# services/api/Dockerfile and apps/web/Dockerfile, so no local JDK / Maven / Node is
+# required. Flyway migrations (including the seed "通用经营项目" ontology) run on first
+# start.
+#
+# Pre-built images instead of a source build:
+#   WHARTONTO_IMAGE_PREFIX=ghcr.io/mgdaaslab/whartonto WHARTONTO_IMAGE_TAG=1.0.0 \
+#     docker compose -f infra/quickstart.yml pull && docker compose -f infra/quickstart.yml up -d
+#
+# China-mainland mirrors (same variables as infra/docker-compose.yml):
+#   IMAGE_REGISTRY_PREFIX=docker.m.daocloud.io/ USE_MAVEN_MIRROR=true \
+#     docker compose -f infra/quickstart.yml up -d --build
+#
+# MySQL / Oracle drivers: drop the vendor JARs into ./infra/drivers (mounted read-only).
+#
+# ⚠ NOT FOR PRODUCTION. This stack uses LOCAL auth with default accounts, plain HTTP
+#   and a development data-source master key. For production use the Helm chart
+#   (infra/helm/whartonto) and docs/k8s-deployment.md; see SECURITY.md before exposing
+#   anything beyond localhost.
+# =============================================================================
+name: whartonto-quickstart
+
+x-build-args: &build-args
+  IMAGE_REGISTRY_PREFIX: ${IMAGE_REGISTRY_PREFIX:-}
+  USE_MAVEN_MIRROR: ${USE_MAVEN_MIRROR:-false}
+
+services:
+  postgres:
+    image: ${IMAGE_REGISTRY_PREFIX:-}postgres:16-alpine
+    container_name: whartonto-quickstart-postgres
+    environment:
+      POSTGRES_DB: whartonto
+      POSTGRES_USER: whartonto
+      POSTGRES_PASSWORD: ${WHARTONTO_DB_PASSWORD:-whartonto_dev}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    # Not published on the host by default (avoids clashing with a local PostgreSQL).
+    # To inspect the database, uncomment:
+    # ports:
+    #   - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U whartonto -d whartonto"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: ${IMAGE_REGISTRY_PREFIX:-}redis:7.2-alpine
+    container_name: whartonto-quickstart-redis
+    # ports:
+    #   - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  whartonto-api:
+    # Service name must stay `whartonto-api`: the web nginx config proxies to it by name.
+    image: ${WHARTONTO_IMAGE_PREFIX:-whartonto}/api:${WHARTONTO_IMAGE_TAG:-latest}
+    build:
+      context: ../services/api
+      args: *build-args
+    container_name: whartonto-quickstart-api
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/whartonto?reWriteBatchedInserts=true
+      SPRING_DATASOURCE_USERNAME: whartonto
+      SPRING_DATASOURCE_PASSWORD: ${WHARTONTO_DB_PASSWORD:-whartonto_dev}
+      SPRING_DATA_REDIS_HOST: redis
+      WHARTONTO_AUTH_STRATEGY: LOCAL
+      WHARTONTO_AUTH_SESSION_STORE: redis
+      WHARTONTO_AUTH_COOKIE_SECURE: "false"      # local HTTP only
+      # AES-256-GCM master key for data-source credentials (Base64, exactly 32 bytes).
+      # The default below is a DEVELOPMENT key shared by every quickstart clone.
+      # Override it (and keep it stable) the moment you store anything you care about.
+      WHARTONTO_DATA_SOURCE_SECRET_KEY: ${WHARTONTO_DATA_SOURCE_SECRET_KEY:-i5zx2H05meIJ8hEl5AQ2/Q0tyGRLp20qxjwamheoQMA=}
+      # Built-in OAuth 2.1 authorization server + MCP resource URIs (browser-facing).
+      WHARTONTO_OAUTH_ISSUER_URI: http://localhost:8080
+      WHARTONTO_OAUTH_WEB_BASE_URI: http://localhost:5173
+      WHARTONTO_MCP_RESOURCE_BASE_URI: http://localhost:8080
+    ports:
+      - "${QUICKSTART_API_PORT:-8080}:8080"
+    volumes:
+      - ./drivers:/app/drivers:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= curl -fsS http://127.0.0.1:8080/actuator/health > /dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 90s
+
+  whartonto-web:
+    image: ${WHARTONTO_IMAGE_PREFIX:-whartonto}/web:${WHARTONTO_IMAGE_TAG:-latest}
+    build:
+      context: ../apps/web
+      args: *build-args
+    container_name: whartonto-quickstart-web
+    ports:
+      - "${QUICKSTART_WEB_PORT:-5173}:80"
+    # Same config as apps/web/nginx.conf except the resolver points at Docker's embedded
+    # DNS (127.0.0.11) instead of the Kubernetes cluster DNS. Keep in sync with the source.
+    volumes:
+      - ./quickstart/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - whartonto-api
+    healthcheck:
+      # Proxy vars are cleared explicitly: Docker Desktop may inject http_proxy into the
+      # container, and busybox wget (unlike curl) ignores no_proxy and would send the
+      # localhost probe through the proxy, which answers 502.
+      test: ["CMD-SHELL", "http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # Fresh databases seed the dev accounts WITHOUT a password (local_credential.password_hash
+  # is NULL → every login returns AUTH_INVALID_CREDENTIALS). This one-shot job sets
+  # admin/admin and analyst/analyst with a `{noop}` hash that the API transparently
+  # upgrades to Argon2id on first login.
+  # It only touches credentials that are still empty, so re-running never overwrites a
+  # password you have changed. Dev-only: production must provision real credentials.
+  bootstrap-credentials:
+    image: ${IMAGE_REGISTRY_PREFIX:-}postgres:16-alpine
+    container_name: whartonto-quickstart-bootstrap
+    depends_on:
+      whartonto-api:
+        condition: service_healthy
+    environment:
+      PGUSER: whartonto
+      PGPASSWORD: ${WHARTONTO_DB_PASSWORD:-whartonto_dev}
+      PGDATABASE: whartonto
+    entrypoint: ["psql", "-h", "postgres", "-v", "ON_ERROR_STOP=1"]
+    command:
+      - -c
+      - |
+        UPDATE local_credential lc
+        SET password_hash = CASE ui.login_name
+                WHEN 'admin' THEN '{noop}admin'
+                WHEN 'analyst' THEN '{noop}analyst'
+            END,
+            password_algorithm = 'NOOP_LEGACY',
+            force_change = false,
+            updated_at = CURRENT_TIMESTAMP
+        FROM user_identity ui
+        WHERE ui.id = lc.user_identity_id
+          AND ui.identity_type = 'LOCAL'
+          AND ui.login_name IN ('admin', 'analyst')
+          AND (lc.password_hash IS NULL OR lc.password_hash = '');
+    restart: "no"
+
+volumes:
+  postgres-data:

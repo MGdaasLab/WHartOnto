@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.ontology.mapper.OntologyReferenceMapper">
+
+    <select id="countLinkMappingsByLinkType" resultType="int">
+        SELECT COUNT(*) FROM ontology_link_mapping WHERE link_type_id = #{linkTypeId}
+    </select>
+
+    <select id="countMappingDraftLinksByLinkType" resultType="int">
+        SELECT COUNT(*) FROM ontology_mapping_draft_link WHERE link_type_id = #{linkTypeId}
+    </select>
+
+    <select id="countObjectLinksByLinkType" resultType="int">
+        SELECT COUNT(*) FROM object_link WHERE link_type_id = #{linkTypeId}
+    </select>
+
+    <select id="countUnresolvedObjectLinksByLinkType" resultType="int">
+        SELECT COUNT(*) FROM unresolved_object_link WHERE link_type_id = #{linkTypeId}
+    </select>
+
+    <select id="countObjectLinkChangeLogsByLinkType" resultType="int">
+        SELECT COUNT(*) FROM object_link_change_log WHERE link_type_id = #{linkTypeId}
+    </select>
+
+    <select id="countLinkMappingsByIdentityProperty" resultType="int">
+        SELECT COUNT(*) FROM ontology_link_mapping WHERE referenced_identity_property_id = #{propertyId}
+    </select>
+
+    <select id="countMappingDraftFieldsByProperty" resultType="int">
+        SELECT COUNT(*) FROM ontology_mapping_draft_field WHERE target_property_id = #{propertyId}
+    </select>
+
+    <select id="countMappingDraftLinksByIdentityProperty" resultType="int">
+        SELECT COUNT(*) FROM ontology_mapping_draft_link WHERE referenced_identity_property_id = #{propertyId}
+    </select>
+
+    <select id="countObjectPropertyEditsByProperty" resultType="int">
+        SELECT COUNT(*) FROM object_property_edit WHERE property_id = #{propertyId}
+    </select>
+
+    <select id="countRemainingLinkTypesByObjectType" resultType="int">
+        SELECT COUNT(*)
+        FROM ontology_link_type
+        WHERE (source_object_type_id = #{objectTypeId} OR target_object_type_id = #{objectTypeId})
+        <if test="excludedLinkTypeIds != null and !excludedLinkTypeIds.isEmpty()">
+            AND id NOT IN
+            <foreach collection="excludedLinkTypeIds" item="linkTypeId" open="(" separator="," close=")">
+                #{linkTypeId}
+            </foreach>
+        </if>
+    </select>
+
+    <select id="countLinkMappingsByObjectType" resultType="int">
+        SELECT COUNT(*)
+        FROM ontology_link_mapping
+        WHERE referenced_object_type_id = #{objectTypeId}
+           OR referenced_identity_property_id IN (
+               SELECT id FROM ontology_property WHERE object_type_id = #{objectTypeId}
+           )
+    </select>
+
+    <select id="countMappingDraftLinksByObjectType" resultType="int">
+        SELECT COUNT(*)
+        FROM ontology_mapping_draft_link
+        WHERE referenced_object_type_id = #{objectTypeId}
+           OR referenced_identity_property_id IN (
+               SELECT id FROM ontology_property WHERE object_type_id = #{objectTypeId}
+           )
+    </select>
+
+    <select id="countMappingDraftFieldsByObjectType" resultType="int">
+        SELECT COUNT(*)
+        FROM ontology_mapping_draft_field
+        WHERE target_property_id IN (
+            SELECT id FROM ontology_property WHERE object_type_id = #{objectTypeId}
+        )
+    </select>
+
+    <select id="countFunnelRunsByObjectType" resultType="int">
+        SELECT COUNT(*)
+        FROM funnel_run
+        WHERE object_type_id = #{objectTypeId}
+           OR mapping_id IN (
+               SELECT id FROM ontology_mapping WHERE object_type_id = #{objectTypeId}
+           )
+    </select>
+
+    <select id="countFunnelRunLinkCandidatesByObjectType" resultType="int">
+        SELECT COUNT(*)
+        FROM funnel_run_link_candidate
+        WHERE link_mapping_id IN (
+            SELECT lm.id
+            FROM ontology_link_mapping lm
+            JOIN ontology_mapping m ON lm.mapping_id = m.id
+            WHERE m.object_type_id = #{objectTypeId}
+        )
+    </select>
+
+    <select id="countObjectRecordsByObjectType" resultType="int">
+        SELECT COUNT(*) FROM object_record WHERE object_type_id = #{objectTypeId}
+    </select>
+
+    <select id="countObjectSourceStatesByObjectType" resultType="int">
+        SELECT COUNT(*)
+        FROM object_source_state
+        WHERE mapping_id IN (
+            SELECT id FROM ontology_mapping WHERE object_type_id = #{objectTypeId}
+        )
+    </select>
+
+    <select id="countObjectPropertyContributionsByObjectType" resultType="int">
+        SELECT COUNT(*)
+        FROM object_property_contribution
+        WHERE mapping_id IN (
+            SELECT id FROM ontology_mapping WHERE object_type_id = #{objectTypeId}
+        )
+    </select>
+
+    <select id="countObjectLinksByObjectTypeMapping" resultType="int">
+        SELECT COUNT(*)
+        FROM object_link
+        WHERE link_mapping_id IN (
+            SELECT lm.id
+            FROM ontology_link_mapping lm
+            JOIN ontology_mapping m ON lm.mapping_id = m.id
+            WHERE m.object_type_id = #{objectTypeId}
+        )
+    </select>
+
+    <select id="countObjectLinkSourceStatesByObjectType" resultType="int">
+        SELECT COUNT(*)
+        FROM object_link_source_state
+        WHERE link_mapping_id IN (
+            SELECT lm.id
+            FROM ontology_link_mapping lm
+            JOIN ontology_mapping m ON lm.mapping_id = m.id
+            WHERE m.object_type_id = #{objectTypeId}
+        )
+    </select>
+
+    <select id="countUnresolvedObjectLinksByObjectType" resultType="int">
+        SELECT COUNT(*)
+        FROM unresolved_object_link
+        WHERE source_object_type_id = #{objectTypeId}
+           OR target_object_type_id = #{objectTypeId}
+    </select>
+
+    <select id="countObjectPropertyEditsByObjectType" resultType="int">
+        SELECT COUNT(*)
+        FROM object_property_edit
+        WHERE property_id IN (
+            SELECT id FROM ontology_property WHERE object_type_id = #{objectTypeId}
+        )
+    </select>
+
+    <select id="countObjectSetsByObjectType" resultType="int">
+        SELECT COUNT(*) FROM object_set WHERE object_type_id = #{objectTypeId}
+    </select>
+
+    <select id="countActionTypesByObjectType" resultType="int">
+        SELECT COUNT(*) FROM action_type WHERE target_object_type_id = #{objectTypeId}
+    </select>
+
+    <select id="countAnalysisContextsByObjectType" resultType="int">
+        SELECT COUNT(*) FROM analysis_context WHERE object_type_id = #{objectTypeId}
+    </select>
+
+    <select id="countQuiverDashboardsByObjectType" resultType="int">
+        SELECT COUNT(*) FROM quiver_dashboard WHERE object_type_id = #{objectTypeId}
+    </select>
+</mapper>

@@ -1,0 +1,6 @@
+# 编码豁免清单：已知被 Windows PowerShell 5.1 的 Get-Content/Set-Content 搞坏、
+# 但还没修的文件。每行一个相对路径；# 后面写原因。修好后请把对应行删掉。
+#
+# 注意：这里只是让 check.ps1 不被历史债挡住，不是"允许坏"。修好一个删一行。
+
+apps/web/src/styles/app.css                          # 约 45 行中文注释被双重编码（CSS 代码本身是 ASCII，未受影响）；可机械反解，少数 '?' 需手工补

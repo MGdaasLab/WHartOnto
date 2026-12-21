@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.analysis.mapper.AnalysisMapper">
+
+    <!-- JSON columns need the JsonTypeHandler on read as well: H2 in PostgreSQL mode
+         returns JSON string scalars double-encoded, and the handler unwraps them. -->
+    <resultMap id="AnalysisContextResultMap" type="com.mgdaas.whartonto.analysis.model.AnalysisContext">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="sourceType" column="source_type"/>
+        <result property="objectSetId" column="object_set_id"/>
+        <result property="queryJson" column="query_json"
+                typeHandler="com.mgdaas.whartonto.common.mybatis.JsonTypeHandler"/>
+        <result property="objectTypeId" column="object_type_id"/>
+        <result property="summaryJson" column="summary_json"
+                typeHandler="com.mgdaas.whartonto.common.mybatis.JsonTypeHandler"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="expiresAt" column="expires_at"/>
+        <result property="consumedAt" column="consumed_at"/>
+    </resultMap>
+
+    <resultMap id="QuiverDashboardResultMap" type="com.mgdaas.whartonto.analysis.model.QuiverDashboard">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="objectTypeId" column="object_type_id"/>
+        <result property="paramsJson" column="params_json"
+                typeHandler="com.mgdaas.whartonto.common.mybatis.JsonTypeHandler"/>
+        <result property="cardsJson" column="cards_json"
+                typeHandler="com.mgdaas.whartonto.common.mybatis.JsonTypeHandler"/>
+        <result property="ownerId" column="owner_id"/>
+        <result property="visibility" column="visibility"/>
+        <result property="version" column="version"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <insert id="insertAnalysisContext">
+        INSERT INTO analysis_context (
+            id, project_id, source_type, object_set_id, query_json, object_type_id,
+            summary_json, created_by, created_at, expires_at
+        ) VALUES (
+            #{id}, #{projectId}, #{sourceType}, #{objectSetId},
+            #{queryJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{objectTypeId},
+            #{summaryJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{createdBy}, #{createdAt}, #{expiresAt}
+        )
+    </insert>
+
+    <select id="findRecentAnalysisContexts" resultMap="AnalysisContextResultMap">
+        SELECT id, project_id, source_type, object_set_id,
+               CAST(query_json AS VARCHAR) AS query_json, object_type_id,
+               CAST(summary_json AS VARCHAR) AS summary_json,
+               created_by, created_at, expires_at, consumed_at
+        FROM analysis_context
+        WHERE project_id = #{projectId}
+          AND created_by = #{userId}
+        ORDER BY created_at DESC, id
+        LIMIT #{limit}
+    </select>
+
+    <select id="findAnalysisContext" resultMap="AnalysisContextResultMap">
+        SELECT id, project_id, source_type, object_set_id,
+               CAST(query_json AS VARCHAR) AS query_json, object_type_id,
+               CAST(summary_json AS VARCHAR) AS summary_json,
+               created_by, created_at, expires_at, consumed_at
+        FROM analysis_context
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </select>
+
+    <update id="markAnalysisContextConsumed">
+        UPDATE analysis_context
+        SET consumed_at = #{consumedAt}
+        WHERE id = #{id}
+          AND consumed_at IS NULL
+    </update>
+
+    <delete id="deleteAnalysisContext">
+        DELETE FROM analysis_context
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </delete>
+
+    <insert id="insertQuiverDashboard">
+        INSERT INTO quiver_dashboard (
+            id, project_id, name, description, object_type_id, params_json, cards_json,
+            owner_id, visibility, version, created_at, updated_at
+        ) VALUES (
+            #{id}, #{projectId}, #{name}, #{description}, #{objectTypeId},
+            #{paramsJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{cardsJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{ownerId}, #{visibility}, #{version}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <select id="findVisibleQuiverDashboards" resultMap="QuiverDashboardResultMap">
+        SELECT id, project_id, name, description, object_type_id,
+               CAST(params_json AS VARCHAR) AS params_json,
+               CAST(cards_json AS VARCHAR) AS cards_json,
+               owner_id, visibility, version, created_at, updated_at
+        FROM quiver_dashboard
+        WHERE project_id = #{projectId}
+          AND (visibility = 'PROJECT' OR owner_id = #{userId})
+        ORDER BY updated_at DESC, id
+    </select>
+
+    <select id="findQuiverDashboard" resultMap="QuiverDashboardResultMap">
+        SELECT id, project_id, name, description, object_type_id,
+               CAST(params_json AS VARCHAR) AS params_json,
+               CAST(cards_json AS VARCHAR) AS cards_json,
+               owner_id, visibility, version, created_at, updated_at
+        FROM quiver_dashboard
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </select>
+
+    <update id="updateQuiverDashboard">
+        UPDATE quiver_dashboard
+        SET name = #{name},
+            description = #{description},
+            object_type_id = #{objectTypeId},
+            params_json = #{paramsJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            cards_json = #{cardsJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            visibility = #{visibility},
+            version = #{version},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+          AND owner_id = #{ownerId}
+          AND version = #{expectedVersion}
+    </update>
+
+    <delete id="deleteQuiverDashboard">
+        DELETE FROM quiver_dashboard
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </delete>
+</mapper>

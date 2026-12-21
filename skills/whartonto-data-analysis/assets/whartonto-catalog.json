@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://whartonto.example/catalogs/whartonto/catalog.json",
+  "title": "WhartOnto Analytics Catalog",
+  "description": "WhartOnto 数据分析图表组件目录（A2UI v0.9 自定义目录，kpi/trend/breakdown/donut/funnel）。组件消费 run.aggregate_objects 的 AggregationResult 语义：披露信号（truncatedEnd/skippedNote/(missing)/total）是一等 props，渲染时必须呈现，不得静默丢弃。",
+  "catalogId": "https://whartonto.example/catalogs/whartonto/catalog.json",
+  "version": "1.1.0",
+  "components": {
+    "whartonto.kpi": {
+      "type": "object",
+      "description": "指标卡组：1-4 个关键数字横排，status 表达阈值状态灯，delta 表达环比。",
+      "allOf": [
+        { "$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentCommon" },
+        {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string", "description": "组件实例 ID（surface 内唯一；邻接表根/引用用）" },
+            "component": { "const": "whartonto.kpi" },
+            "cards": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 4,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": { "type": "string", "description": "指标名，如 总金额/订单数" },
+                  "value": { "type": "number", "description": "指标值；必须与聚合返回逐字一致" },
+                  "format": { "type": "string", "enum": ["number", "currency", "percent"], "default": "number", "description": "percent 按 0-1 比率渲染（0.747 → 74.7%）" },
+                  "status": { "type": "string", "enum": ["normal", "warning", "danger"], "default": "normal", "description": "danger=触达警戒线，warning=接近" },
+                  "sub": { "type": "string", "description": "副注，如 '14 笔 · 客单价 ¥2,679' 或 '⚠ 高于警戒线'" },
+                  "delta": {
+                    "type": "object",
+                    "description": "环比变化；value 为比率（0.052 → 渲染 ▲ 5.2%）",
+                    "properties": {
+                      "value": { "type": "number", "description": "变化幅度，比率（0.052 = +5.2%）" },
+                      "direction": { "type": "string", "enum": ["up", "down"] },
+                      "good": { "type": "boolean", "description": "是否利好；false 渲染为警示色，缺省视为 true" }
+                    },
+                    "required": ["value", "direction"],
+                    "unevaluatedProperties": false
+                  }
+                },
+                "required": ["label", "value"],
+                "unevaluatedProperties": false
+              }
+            }
+          },
+          "required": ["component", "cards"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "whartonto.trend": {
+      "type": "object",
+      "description": "趋势线：时间分桶序列（DATE_BUCKET 桶按时间升序），单序列用 points，多序列对比用 series（二选一），可选阈值警戒线。",
+      "allOf": [
+        { "$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentCommon" },
+        {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string", "description": "组件实例 ID（surface 内唯一；邻接表根/引用用）" },
+            "component": { "const": "whartonto.trend" },
+            "title": { "type": "string", "description": "业务洞察标题" },
+            "subtitle": { "type": "string", "description": "取数口径副标题（对象 · 窗口 · 粒度 · 指标）" },
+            "points": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 60,
+              "description": "单序列数据点；与 series 二选一",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "x": { "type": "string", "description": "桶 key（DATE_BUCKET 为 ISO 日期起点）" },
+                  "y": { "type": "number" }
+                },
+                "required": ["x", "y"],
+                "unevaluatedProperties": false
+              }
+            },
+            "series": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 5,
+              "description": "多序列对比（如对公 vs 个人）；各序列 points 与单序列同构，x 轴对齐由 agent 保证；与 points 二选一",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "description": "序列名（图例）" },
+                  "points": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 60,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "x": { "type": "string" },
+                        "y": { "type": "number" }
+                      },
+                      "required": ["x", "y"],
+                      "unevaluatedProperties": false
+                    }
+                  }
+                },
+                "required": ["name", "points"],
+                "unevaluatedProperties": false
+              }
+            },
+            "threshold": {
+              "type": "object",
+              "properties": {
+                "value": { "type": "number" },
+                "label": { "type": "string" }
+              },
+              "required": ["value", "label"],
+              "unevaluatedProperties": false
+            },
+            "objectCount": { "type": "integer", "description": "匹配过滤后的对象总数（聚合 objectCount）" },
+            "truncatedEnd": { "type": "string", "enum": ["LATEST"], "description": "时间桶被截断时保留最近端；有值时组件必须渲染披露角标" }
+          },
+          "required": ["component", "title"],
+          "anyOf": [
+            { "required": ["points"] },
+            { "required": ["series"] }
+          ]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "whartonto.breakdown": {
+      "type": "object",
+      "description": "分组对比（横向条）：维度分组桶（PROPERTY 桶按计数降序），值尾可渲染占比。(missing) 桶原样保留。",
+      "allOf": [
+        { "$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentCommon" },
+        {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string", "description": "组件实例 ID（surface 内唯一；邻接表根/引用用）" },
+            "component": { "const": "whartonto.breakdown" },
+            "title": { "type": "string" },
+            "subtitle": { "type": "string" },
+            "bars": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": { "type": "string", "description": "桶 key；(missing) 表示属性缺失分组，渲染时图例注明" },
+                  "value": { "type": "number" }
+                },
+                "required": ["key", "value"],
+                "unevaluatedProperties": false
+              }
+            },
+            "total": { "type": "number", "description": "占比分母（总 COUNT 或 SUM）；值尾占比按此计算" },
+            "objectCount": { "type": "integer", "description": "匹配过滤后的对象总数（聚合 objectCount）；subtitle 会渲染 · N objects" },
+            "truncatedEnd": { "type": "string", "enum": ["TOP"], "description": "属性桶被截断时保留计数最高前缀；有值必须披露" },
+            "skippedNote": { "type": "string", "description": "skippedValues 的人类可读转述，如 '1 条记录 amount 缺失未计入'" }
+          },
+          "required": ["component", "title", "bars"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "whartonto.donut": {
+      "type": "object",
+      "description": "占比环图：维度分组占比（分组 ≤8 且无截断时用；超过用 breakdown）。(missing) 切片灰显。占比按 slices 值之和计算。",
+      "allOf": [
+        { "$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentCommon" },
+        {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string", "description": "组件实例 ID（surface 内唯一）" },
+            "component": { "const": "whartonto.donut" },
+            "title": { "type": "string" },
+            "subtitle": { "type": "string" },
+            "slices": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": { "type": "string", "description": "桶 key；(missing) 表示属性缺失分组，灰显" },
+                  "value": { "type": "number" }
+                },
+                "required": ["key", "value"],
+                "unevaluatedProperties": false
+              }
+            },
+            "centerValue": { "type": "string", "description": "环心主数字（如 '10,000'）；有值才渲染环心" },
+            "centerLabel": { "type": "string", "description": "环心副标签（如 '客户总数'）" },
+            "total": { "type": "number", "description": "占比分母（总 COUNT 或 SUM）；图例百分比按 slices 值和计算，此值供宿主校验/标注" },
+            "objectCount": { "type": "integer", "description": "匹配过滤后的对象总数（聚合 objectCount）" },
+            "truncatedEnd": { "type": "string", "enum": ["TOP"], "description": "属性桶被截断时保留计数最高前缀；有值必须披露" },
+            "skippedNote": { "type": "string", "description": "skippedValues 的人类可读转述" }
+          },
+          "required": ["component", "title", "slices"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "whartonto.funnel": {
+      "type": "object",
+      "description": "漏斗图：状态/阶段流转数量（首级为基准 100%，逐级标注相对上一级的转化率）。每级数值来自各状态的 COUNT。",
+      "allOf": [
+        { "$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentCommon" },
+        {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string", "description": "组件实例 ID（surface 内唯一）" },
+            "component": { "const": "whartonto.funnel" },
+            "title": { "type": "string" },
+            "subtitle": { "type": "string", "description": "取数口径（对象 · 过滤 · 窗口 · 各级=状态 COUNT）" },
+            "steps": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 12,
+              "description": "按业务流转顺序排列；首级为基准",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": { "type": "string", "description": "阶段/状态名" },
+                  "value": { "type": "number", "description": "该级数量（COUNT）；与聚合返回逐字一致" }
+                },
+                "required": ["label", "value"],
+                "unevaluatedProperties": false
+              }
+            },
+            "objectCount": { "type": "integer", "description": "匹配过滤后的对象总数（聚合 objectCount）" }
+          },
+          "required": ["component", "title", "steps"]
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  },
+  "$defs": {
+    "anyComponent": {
+      "oneOf": [
+        { "$ref": "#/components/whartonto.kpi" },
+        { "$ref": "#/components/whartonto.trend" },
+        { "$ref": "#/components/whartonto.breakdown" },
+        { "$ref": "#/components/whartonto.donut" },
+        { "$ref": "#/components/whartonto.funnel" }
+      ],
+      "discriminator": { "propertyName": "component" }
+    }
+  }
+}

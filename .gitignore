@@ -1,0 +1,81 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.superpowers/
+.worktrees/
+.workbuddy/
+.firecrawl/
+prototype/
+*.iml
+
+# Local agent tooling & skills (source of truth for WHartOnto skills: skills/)
+.agents/
+
+# Java / Maven
+**/target/
+.mvn/wrapper/maven-wrapper.jar
+
+# Node
+node_modules/
+dist/
+build/
+.pnpm-store/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+logs/
+
+# Docker volumes
+infra/.data/
+.data/
+
+# Local external JDBC drivers
+infra/drivers/*.jar
+infra/nifi/
+
+services/api/mcp-pat.txt
+
+# Local MCP OAuth client registration marker (runtime artifact)
+.mcp-oauth-client.json
+
+# Local mcp-remote capture/launch artifacts (machine-specific absolute paths)
+.mcp-remote-capture.err
+.mcp-remote-launch.cmd
+
+# Local screenshots / probes / DB dumps (not source)
+.tmp-shots/
+.tmp-shots-*/
+apps/web/.tmp-shoot*.mjs
+apps/web/tmp-*.mjs
+apps/docs/
+apps/web/docs/
+*.dump
+
+# Local field research material, decks, and delivery docs (not source)
+/docs/field-notes/
+/docs/demo/
+/docs/research/
+/docs/superpowers/
+/docs/competitor-pricing*.md
+/docs/*公众号*.md
+/docs/WHartOnto-MVP-交付说明.md
+/DESIGN.md
+/whartonto-portal.html
+/mp703723-产品需求规格文档_PRD__企业级本体论数据运营平台.md
+/nexusonto.html
+/*.pptx
+/模拟数据/
+/访谈材料/
+
+# Local Remotion promo video project & rendered MP4s (upload compressed MP4 via GitHub user-attachments instead)
+/promo-video/

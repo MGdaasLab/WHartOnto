@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.ontology.mapper.OntologyMapper">
+    <resultMap id="ObjectTypeResultMap" type="com.mgdaas.whartonto.ontology.model.OntologyObjectType">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="code" column="code"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="primaryKeyProperty" column="primary_key_property"/>
+        <result property="status" column="status"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="PropertyResultMap" type="com.mgdaas.whartonto.ontology.model.OntologyProperty">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="objectTypeId" column="object_type_id"/>
+        <result property="code" column="code"/>
+        <result property="name" column="name"/>
+        <result property="dataType" column="data_type"/>
+        <result property="required" column="required"/>
+        <result property="ruleJson" column="rule_json"/>
+        <result property="sourceRef" column="source_ref"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="LinkTypeResultMap" type="com.mgdaas.whartonto.ontology.model.OntologyLinkType">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="code" column="code"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="sourceObjectTypeId" column="source_object_type_id"/>
+        <result property="targetObjectTypeId" column="target_object_type_id"/>
+        <result property="cardinality" column="cardinality"/>
+        <result property="ruleJson" column="rule_json"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="CanvasLayoutResultMap" type="com.mgdaas.whartonto.ontology.model.CanvasLayout">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="layoutJson" column="layout_json"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="findObjectTypes" resultMap="ObjectTypeResultMap">
+        SELECT * FROM ontology_object_type WHERE project_id = #{projectId} ORDER BY created_at ASC
+    </select>
+
+    <select id="findObjectType" resultMap="ObjectTypeResultMap">
+        SELECT * FROM ontology_object_type WHERE project_id = #{projectId} AND id = #{objectTypeId}
+    </select>
+
+    <select id="findObjectTypeByCode" resultMap="ObjectTypeResultMap">
+        SELECT * FROM ontology_object_type WHERE project_id = #{projectId} AND code = #{code}
+    </select>
+
+    <select id="lockObjectType" resultType="java.util.UUID">
+        SELECT id
+        FROM ontology_object_type
+        WHERE project_id = #{projectId}
+          AND id = #{objectTypeId}
+        FOR UPDATE
+    </select>
+
+    <insert id="insertObjectType">
+        INSERT INTO ontology_object_type (id, project_id, code, name, description, primary_key_property, status, created_by, created_at, updated_at)
+        VALUES (#{id}, #{projectId}, #{code}, #{name}, #{description}, #{primaryKeyProperty}, #{status}, #{createdBy}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <update id="updateObjectType">
+        UPDATE ontology_object_type
+        SET code = #{code},
+            name = #{name},
+            description = #{description},
+            primary_key_property = #{primaryKeyProperty},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </update>
+
+    <delete id="deleteObjectType">
+        DELETE FROM ontology_object_type WHERE project_id = #{projectId} AND id = #{objectTypeId}
+    </delete>
+
+    <select id="countProperties" resultType="int">
+        SELECT COUNT(*) FROM ontology_property WHERE object_type_id = #{objectTypeId}
+    </select>
+
+    <select id="countLinksByObjectType" resultType="int">
+        SELECT COUNT(*) FROM ontology_link_type WHERE source_object_type_id = #{objectTypeId} OR target_object_type_id = #{objectTypeId}
+    </select>
+
+    <select id="findProperties" resultMap="PropertyResultMap">
+        SELECT id,
+               project_id,
+               object_type_id,
+               code,
+               name,
+               data_type,
+               required,
+               CAST(rule_json AS VARCHAR) AS rule_json,
+               source_ref,
+               sort_order,
+               created_at,
+               updated_at
+        FROM ontology_property
+        WHERE project_id = #{projectId}
+          AND object_type_id = #{objectTypeId}
+        ORDER BY sort_order ASC, created_at ASC
+    </select>
+
+    <select id="findProperty" resultMap="PropertyResultMap">
+        SELECT id,
+               project_id,
+               object_type_id,
+               code,
+               name,
+               data_type,
+               required,
+               CAST(rule_json AS VARCHAR) AS rule_json,
+               source_ref,
+               sort_order,
+               created_at,
+               updated_at
+        FROM ontology_property
+        WHERE project_id = #{projectId}
+          AND id = #{propertyId}
+    </select>
+
+    <select id="findPropertyByCode" resultMap="PropertyResultMap">
+        SELECT id,
+               project_id,
+               object_type_id,
+               code,
+               name,
+               data_type,
+               required,
+               CAST(rule_json AS VARCHAR) AS rule_json,
+               source_ref,
+               sort_order,
+               created_at,
+               updated_at
+        FROM ontology_property
+        WHERE object_type_id = #{objectTypeId}
+          AND code = #{code}
+    </select>
+
+    <select id="findPropertiesByProject" resultMap="PropertyResultMap">
+        SELECT id,
+               project_id,
+               object_type_id,
+               code,
+               name,
+               data_type,
+               required,
+               CAST(rule_json AS VARCHAR) AS rule_json,
+               source_ref,
+               sort_order,
+               created_at,
+               updated_at
+        FROM ontology_property
+        WHERE project_id = #{projectId}
+        ORDER BY object_type_id ASC, sort_order ASC, created_at ASC
+    </select>
+
+    <insert id="insertProperty">
+        INSERT INTO ontology_property (id, project_id, object_type_id, code, name, data_type, required, rule_json, source_ref, sort_order, created_at, updated_at)
+        VALUES (#{id}, #{projectId}, #{objectTypeId}, #{code}, #{name}, #{dataType}, #{required}, #{ruleJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler}, #{sourceRef}, #{sortOrder}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <update id="updateProperty">
+        UPDATE ontology_property
+        SET code = #{code},
+            name = #{name},
+            data_type = #{dataType},
+            required = #{required},
+            rule_json = #{ruleJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            source_ref = #{sourceRef},
+            sort_order = #{sortOrder},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </update>
+
+    <delete id="deleteProperty">
+        DELETE FROM ontology_property WHERE project_id = #{projectId} AND id = #{propertyId}
+    </delete>
+
+    <select id="findLinkTypes" resultMap="LinkTypeResultMap">
+        SELECT id,
+               project_id,
+               code,
+               name,
+               description,
+               source_object_type_id,
+               target_object_type_id,
+               cardinality,
+               CAST(rule_json AS VARCHAR) AS rule_json,
+               created_at,
+               updated_at
+        FROM ontology_link_type
+        WHERE project_id = #{projectId}
+        ORDER BY created_at ASC
+    </select>
+
+    <select id="findLinkType" resultMap="LinkTypeResultMap">
+        SELECT id,
+               project_id,
+               code,
+               name,
+               description,
+               source_object_type_id,
+               target_object_type_id,
+               cardinality,
+               CAST(rule_json AS VARCHAR) AS rule_json,
+               created_at,
+               updated_at
+        FROM ontology_link_type
+        WHERE project_id = #{projectId}
+          AND id = #{linkTypeId}
+    </select>
+
+    <select id="findLinkTypeByCode" resultMap="LinkTypeResultMap">
+        SELECT id,
+               project_id,
+               code,
+               name,
+               description,
+               source_object_type_id,
+               target_object_type_id,
+               cardinality,
+               CAST(rule_json AS VARCHAR) AS rule_json,
+               created_at,
+               updated_at
+        FROM ontology_link_type
+        WHERE project_id = #{projectId}
+          AND code = #{code}
+    </select>
+
+    <insert id="insertLinkType">
+        INSERT INTO ontology_link_type (id, project_id, code, name, description, source_object_type_id, target_object_type_id, cardinality, rule_json, created_at, updated_at)
+        VALUES (#{id}, #{projectId}, #{code}, #{name}, #{description}, #{sourceObjectTypeId}, #{targetObjectTypeId}, #{cardinality}, #{ruleJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <update id="updateLinkType">
+        UPDATE ontology_link_type
+        SET code = #{code},
+            name = #{name},
+            description = #{description},
+            source_object_type_id = #{sourceObjectTypeId},
+            target_object_type_id = #{targetObjectTypeId},
+            cardinality = #{cardinality},
+            rule_json = #{ruleJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+          AND id = #{id}
+    </update>
+
+    <delete id="deleteLinkType">
+        DELETE FROM ontology_link_type WHERE project_id = #{projectId} AND id = #{linkTypeId}
+    </delete>
+
+    <select id="findCanvasLayout" resultMap="CanvasLayoutResultMap">
+        SELECT id,
+               project_id,
+               CAST(layout_json AS VARCHAR) AS layout_json,
+               created_at,
+               updated_at
+        FROM canvas_layout
+        WHERE project_id = #{projectId}
+    </select>
+
+    <insert id="insertCanvasLayout">
+        INSERT INTO canvas_layout (id, project_id, layout_json, created_at, updated_at)
+        VALUES (#{id}, #{projectId}, #{layoutJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler}, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <update id="updateCanvasLayout">
+        UPDATE canvas_layout
+        SET layout_json = #{layoutJson,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler}, updated_at = #{updatedAt}
+        WHERE project_id = #{projectId}
+    </update>
+</mapper>

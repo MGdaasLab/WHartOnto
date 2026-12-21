@@ -1,0 +1,52 @@
+# 云托管依赖示例覆盖。
+# 先创建以下 Secret，再与 values.yaml 一起使用；示例中的域名均需替换。
+
+api:
+  replicas: 2
+web:
+  replicas: 2
+
+postgresql:
+  enabled: true
+  mode: external
+  external:
+    jdbcUrl: "jdbc:postgresql://postgres.example.com:5432/whartonto"
+    existingSecret: "whartonto-cloud-postgresql"
+    usernameKey: "username"
+    passwordKey: "password"
+
+redis:
+  enabled: true
+  mode: external
+  external:
+    host: "redis.example.com"
+    port: 6379
+    existingSecret: "whartonto-cloud-redis"
+    passwordKey: "password"
+
+opensearch:
+  enabled: true
+  mode: external
+  external:
+    url: "https://opensearch.example.com"
+
+auth:
+  strategy: "LOCAL"
+  sessionStore: "redis"
+  cookieSecure: true
+
+oauth:
+  issuerUri: "https://app.example.com"
+  webBaseUri: "https://app.example.com"
+
+mcp:
+  enabled: "true"
+  resourceBaseUri: "https://app.example.com"
+
+ingress:
+  enabled: true
+  className: "nginx"
+  tlsSecret: "whartonto-public-tls"
+  hosts:
+    app: "app.example.com"
+    api: ""

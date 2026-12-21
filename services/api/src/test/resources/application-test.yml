@@ -1,0 +1,33 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:${random.uuid};MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  flyway:
+    enabled: false
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql,classpath:schema-phase4.sql,classpath:schema-v37.sql,classpath:schema-v38.sql,classpath:schema-v42.sql,classpath:schema-v43.sql,classpath:schema-v44.sql,classpath:schema-v45.sql,classpath:schema-v49.sql,classpath:schema-v57.sql,classpath:schema-v62.sql
+
+mybatis:
+  mapper-locations: classpath*:mapper/**/*.xml
+  type-handlers-package: com.mgdaas.whartonto.common.mybatis
+  configuration:
+    map-underscore-to-camel-case: true
+
+whartonto:
+  mcp:
+    anonymous-catalog: true
+  runtime:
+    funnel:
+      enabled: false
+  auth:
+    strategy: LOCAL
+    session:
+      store: memory
+      cookie-secure: false
+  integration:
+    secrets:
+      master-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=

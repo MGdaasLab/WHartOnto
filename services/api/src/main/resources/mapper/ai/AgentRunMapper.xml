@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.ai.harness.mapper.AgentRunMapper">
+    <resultMap id="AgentRunResultMap" type="com.mgdaas.whartonto.ai.harness.model.AgentRun">
+        <constructor>
+            <arg column="id" javaType="java.util.UUID"/>
+            <arg column="project_id" javaType="java.util.UUID"/>
+            <arg column="conversation_id" javaType="java.util.UUID"/>
+            <arg column="scenario" javaType="java.lang.String"/>
+            <arg column="skill_key" javaType="java.lang.String"/>
+            <arg column="skill_scope" javaType="java.lang.String"/>
+            <arg column="execution_mode" javaType="java.lang.String"/>
+            <arg column="status" javaType="java.lang.String"/>
+            <arg column="principal_type" javaType="java.lang.String"/>
+            <arg column="principal_id" javaType="java.util.UUID"/>
+            <arg column="model_id" javaType="java.util.UUID"/>
+            <arg column="lease_owner" javaType="java.lang.String"/>
+            <arg column="lease_until" javaType="java.time.OffsetDateTime"/>
+            <arg column="version" javaType="_long"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="updated_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="finished_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="error_code" javaType="java.lang.String"/>
+            <arg column="error_message" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="AgentRunEventResultMap" type="com.mgdaas.whartonto.ai.harness.model.AgentRunEvent">
+        <constructor>
+            <arg column="id" javaType="java.util.UUID"/>
+            <arg column="run_id" javaType="java.util.UUID"/>
+            <arg column="project_id" javaType="java.util.UUID"/>
+            <arg column="sequence_number" javaType="_long"/>
+            <arg column="event_type" javaType="java.lang.String"/>
+            <arg column="payload_json" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="AgentInvocationResultMap" type="com.mgdaas.whartonto.ai.harness.model.AgentInvocation">
+        <constructor>
+            <arg column="id" javaType="java.util.UUID"/>
+            <arg column="run_id" javaType="java.util.UUID"/>
+            <arg column="project_id" javaType="java.util.UUID"/>
+            <arg column="tool_name" javaType="java.lang.String"/>
+            <arg column="args_json" javaType="java.lang.String"/>
+            <arg column="args_hash" javaType="java.lang.String"/>
+            <arg column="risk" javaType="java.lang.String"/>
+            <arg column="execution_mode" javaType="java.lang.String"/>
+            <arg column="decision" javaType="java.lang.String"/>
+            <arg column="status" javaType="java.lang.String"/>
+            <arg column="idempotency_key" javaType="java.lang.String"/>
+            <arg column="result_json" javaType="java.lang.String"/>
+            <arg column="error_code" javaType="java.lang.String"/>
+            <arg column="approved_by" javaType="java.util.UUID"/>
+            <arg column="approved_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="expires_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="created_at" javaType="java.time.OffsetDateTime"/>
+            <arg column="updated_at" javaType="java.time.OffsetDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <insert id="insertRun" parameterType="com.mgdaas.whartonto.ai.harness.model.AgentRun">
+        INSERT INTO ai_agent_run (
+            id, project_id, conversation_id, scenario, skill_key, skill_scope, execution_mode,
+            status, principal_type, principal_id, model_id, lease_owner, lease_until, version,
+            created_at, updated_at, finished_at, error_code, error_message
+        ) VALUES (
+            #{id}, #{projectId}, #{conversationId}, #{scenario}, #{skillKey}, #{skillScope}, #{executionMode},
+            #{status}, #{principalType}, #{principalId}, #{modelId}, #{leaseOwner}, #{leaseUntil}, #{version},
+            now(), now(), #{finishedAt}, #{errorCode}, #{errorMessage}
+        )
+    </insert>
+
+    <select id="findRun" resultMap="AgentRunResultMap">
+        SELECT * FROM ai_agent_run WHERE id = #{id} AND project_id = #{projectId}
+    </select>
+
+    <select id="findRunsByProject" resultMap="AgentRunResultMap">
+        SELECT * FROM ai_agent_run
+        WHERE project_id = #{projectId}
+        ORDER BY created_at DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findRunsByConversation" resultMap="AgentRunResultMap">
+        SELECT * FROM ai_agent_run
+        WHERE project_id = #{projectId}
+          AND conversation_id = #{conversationId}
+        ORDER BY created_at ASC, id ASC
+    </select>
+
+    <update id="updateRunStatus">
+        UPDATE ai_agent_run
+        SET status = #{targetStatus},
+            version = version + 1,
+            updated_at = now(),
+            finished_at = CASE WHEN #{targetStatus} IN ('COMPLETED', 'FAILED', 'CANCELLED', 'TIMED_OUT')
+                THEN now() ELSE finished_at END,
+            error_code = #{errorCode},
+            error_message = #{errorMessage}
+        WHERE id = #{id}
+          AND project_id = #{projectId}
+          AND status = #{expectedStatus}
+    </update>
+
+    <update id="updateRunSkillKey">
+        UPDATE ai_agent_run
+        SET skill_key = #{skillKey},
+            version = version + 1,
+            updated_at = now()
+        WHERE id = #{id}
+          AND project_id = #{projectId}
+          AND skill_key IS NULL
+    </update>
+
+    <select id="nextEventSequence" resultType="long">
+        SELECT COALESCE(MAX(sequence_number), 0) + 1 FROM ai_agent_event WHERE run_id = #{runId}
+    </select>
+
+    <insert id="insertEvent" parameterType="com.mgdaas.whartonto.ai.harness.model.AgentRunEvent">
+        INSERT INTO ai_agent_event (
+            id, run_id, project_id, sequence_number, event_type, payload_json
+        ) VALUES (
+            #{id}, #{runId}, #{projectId}, #{sequenceNumber}, #{eventType}, #{payloadJson}
+        )
+    </insert>
+
+    <select id="findEvents" resultMap="AgentRunEventResultMap">
+        SELECT * FROM ai_agent_event
+        WHERE run_id = #{runId} AND project_id = #{projectId} AND sequence_number &gt; #{afterSequence}
+        ORDER BY sequence_number ASC
+    </select>
+
+    <insert id="insertInvocation" parameterType="com.mgdaas.whartonto.ai.harness.model.AgentInvocation">
+        INSERT INTO ai_agent_invocation (
+            id, run_id, project_id, tool_name, args_json, args_hash, risk, execution_mode,
+            decision, status, idempotency_key, result_json, error_code, approved_by, approved_at, expires_at
+        ) VALUES (
+            #{id}, #{runId}, #{projectId}, #{toolName}, #{argsJson}, #{argsHash}, #{risk}, #{executionMode},
+            #{decision}, #{status}, #{idempotencyKey}, #{resultJson}, #{errorCode}, #{approvedBy}, #{approvedAt}, #{expiresAt}
+        )
+    </insert>
+
+    <select id="findInvocation" resultMap="AgentInvocationResultMap">
+        SELECT * FROM ai_agent_invocation WHERE id = #{id} AND project_id = #{projectId}
+    </select>
+
+    <select id="findInvocationsByRun" resultMap="AgentInvocationResultMap">
+        SELECT * FROM ai_agent_invocation WHERE run_id = #{runId} AND project_id = #{projectId}
+        ORDER BY created_at ASC
+    </select>
+
+    <update id="claimInvocation">
+        UPDATE ai_agent_invocation
+        SET status = #{targetStatus}, approved_by = #{approvedBy}, approved_at = now(), updated_at = now()
+        WHERE id = #{id} AND status = #{expectedStatus}
+    </update>
+
+    <update id="updateInvocationResult">
+        UPDATE ai_agent_invocation
+        SET status = #{status}, result_json = #{resultJson}, error_code = #{errorCode}, updated_at = now()
+        WHERE id = #{id}
+    </update>
+</mapper>

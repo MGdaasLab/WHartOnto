@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.action.mapper.ActionMapper">
+
+    <resultMap id="ActionTypeResultMap" type="com.mgdaas.whartonto.action.model.ActionType">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="code" column="code"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="targetObjectTypeId" column="target_object_type_id"/>
+        <result property="status" column="status"/>
+        <result property="parametersSchemaJson" column="parameters_schema_json"/>
+        <result property="propertyRulesJson" column="property_rules_json"/>
+        <result property="preconditionsJson" column="preconditions_json"/>
+        <result property="sideEffectsJson" column="side_effects_json"/>
+        <result property="version" column="version"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="updatedBy" column="updated_by"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <resultMap id="ActionRunResultMap" type="com.mgdaas.whartonto.action.model.ActionRun">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="actionTypeId" column="action_type_id"/>
+        <result property="requestId" column="request_id"/>
+        <result property="status" column="status"/>
+        <result property="targetObjectSetId" column="target_object_set_id"/>
+        <result property="requestedBy" column="requested_by"/>
+        <result property="statsJson" column="stats_json"/>
+        <result property="errorCode" column="error_code"/>
+        <result property="errorMessage" column="error_message"/>
+        <result property="startedAt" column="started_at"/>
+        <result property="finishedAt" column="finished_at"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <resultMap id="ActionRunObjectResultResultMap" type="com.mgdaas.whartonto.action.model.ActionRunObjectResult">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="actionRunId" column="action_run_id"/>
+        <result property="objectId" column="object_id"/>
+        <result property="status" column="status"/>
+        <result property="errorCode" column="error_code"/>
+        <result property="errorMessage" column="error_message"/>
+        <result property="appliedEditCount" column="applied_edit_count"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <resultMap id="ObjectPropertyEditResultMap" type="com.mgdaas.whartonto.action.model.ObjectPropertyEdit">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="objectId" column="object_id"/>
+        <result property="propertyId" column="property_id"/>
+        <result property="propertyCode" column="property_code"/>
+        <result property="actionRunId" column="action_run_id"/>
+        <result property="valueJson" column="value_json"/>
+        <result property="status" column="status"/>
+        <result property="appliedObjectVersion" column="applied_object_version"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="revertedAt" column="reverted_at"/>
+    </resultMap>
+
+    <resultMap id="ActionSideEffectResultMap" type="com.mgdaas.whartonto.action.model.ActionSideEffect">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="actionRunId" column="action_run_id"/>
+        <result property="deliveryType" column="delivery_type"/>
+        <result property="payloadJson" column="payload_json"/>
+        <result property="status" column="status"/>
+        <result property="attempts" column="attempts"/>
+        <result property="maxAttempts" column="max_attempts"/>
+        <result property="nextAttemptAt" column="next_attempt_at"/>
+        <result property="leaseOwner" column="lease_owner"/>
+        <result property="leaseUntil" column="lease_until"/>
+        <result property="lastError" column="last_error"/>
+        <result property="dispatchedAt" column="dispatched_at"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <!-- ===== Action Type ===== -->
+
+    <insert id="insertActionType" parameterType="com.mgdaas.whartonto.action.model.ActionType">
+        INSERT INTO action_type (
+            id, project_id, code, name, description, target_object_type_id, status,
+            parameters_schema_json, property_rules_json, preconditions_json, side_effects_json,
+            version, created_by, updated_by, created_at, updated_at
+        ) VALUES (
+            #{id}, #{projectId}, #{code}, #{name}, #{description}, #{targetObjectTypeId}, #{status},
+            #{parametersSchemaJson}, #{propertyRulesJson}, #{preconditionsJson}, #{sideEffectsJson},
+            #{version}, #{createdBy}, #{updatedBy}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <update id="updateActionType" parameterType="com.mgdaas.whartonto.action.model.ActionType">
+        UPDATE action_type
+        SET name = #{name},
+            description = #{description},
+            target_object_type_id = #{targetObjectTypeId},
+            status = #{status},
+            parameters_schema_json = #{parametersSchemaJson},
+            property_rules_json = #{propertyRulesJson},
+            preconditions_json = #{preconditionsJson},
+            side_effects_json = #{sideEffectsJson},
+            version = #{version},
+            updated_by = #{updatedBy},
+            updated_at = #{updatedAt}
+        WHERE project_id = #{projectId} AND id = #{id} AND version = #{version} - 1
+    </update>
+
+    <select id="findActionType" resultMap="ActionTypeResultMap">
+        SELECT * FROM action_type WHERE project_id = #{projectId} AND id = #{id}
+    </select>
+
+    <sql id="ActionTypesFilter">
+        <bind name="qEscaped" value="q == null ? null : q.replaceAll('([!%_])', '!$1')"/>
+        <where>
+            project_id = #{projectId}
+            <if test="q != null">
+                AND (LOWER(name) LIKE CONCAT('%', #{qEscaped}, '%') ESCAPE '!'
+                    OR LOWER(code) LIKE CONCAT('%', #{qEscaped}, '%') ESCAPE '!'
+                    OR LOWER(COALESCE(description, '')) LIKE CONCAT('%', #{qEscaped}, '%') ESCAPE '!')
+            </if>
+            <if test="targetObjectTypeId != null">
+                AND target_object_type_id = #{targetObjectTypeId}
+            </if>
+            <if test="enabledOnly">
+                AND status = 'ENABLED'
+            </if>
+        </where>
+    </sql>
+
+    <select id="findActionTypes" resultMap="ActionTypeResultMap">
+        SELECT * FROM action_type
+        <include refid="ActionTypesFilter"/>
+        ORDER BY updated_at DESC, id ASC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countActionTypes" resultType="long">
+        SELECT COUNT(*) FROM action_type
+        <include refid="ActionTypesFilter"/>
+    </select>
+
+    <select id="existsByCode" resultType="boolean">
+        SELECT COUNT(*) &gt; 0 FROM action_type
+        WHERE project_id = #{projectId} AND code = #{code}
+    </select>
+
+    <update id="bumpActionTypeVersion">
+        UPDATE action_type
+        SET status = #{status}, version = version + 1, updated_by = #{updatedBy}, updated_at = #{updatedAt}
+        WHERE project_id = #{projectId} AND id = #{id} AND version = #{expectedVersion}
+    </update>
+
+    <!-- ===== Action Run ===== -->
+
+    <insert id="insertActionRun" parameterType="com.mgdaas.whartonto.action.model.ActionRun">
+        INSERT INTO action_run (
+            id, project_id, action_type_id, request_id, status, target_object_set_id, requested_by,
+            stats_json, error_code, error_message, started_at, finished_at, created_at
+        ) VALUES (
+            #{id}, #{projectId}, #{actionTypeId}, #{requestId}, #{status}, #{targetObjectSetId}, #{requestedBy},
+            #{statsJson}, #{errorCode}, #{errorMessage}, #{startedAt}, #{finishedAt}, #{createdAt}
+        )
+    </insert>
+
+    <select id="findActionRun" resultMap="ActionRunResultMap">
+        SELECT * FROM action_run WHERE project_id = #{projectId} AND id = #{id}
+    </select>
+
+    <select id="findActionRunByRequest" resultMap="ActionRunResultMap">
+        SELECT * FROM action_run WHERE project_id = #{projectId} AND request_id = #{requestId}
+    </select>
+
+    <select id="lockActionRun" resultType="java.util.UUID">
+        SELECT id FROM action_run WHERE project_id = #{projectId} AND id = #{id} FOR UPDATE
+    </select>
+
+    <sql id="ActionRunsFilter">
+        <bind name="qEscaped" value="q == null ? null : q.replaceAll('([!%_])', '!$1')"/>
+        <where>
+            r.project_id = #{projectId}
+            <if test="q != null">
+                AND (LOWER(t.name) LIKE CONCAT('%', #{qEscaped}, '%') ESCAPE '!'
+                    OR LOWER(t.code) LIKE CONCAT('%', #{qEscaped}, '%') ESCAPE '!'
+                    OR LOWER(r.request_id) LIKE CONCAT('%', #{qEscaped}, '%') ESCAPE '!'
+                    OR LOWER(CAST(r.requested_by AS VARCHAR)) LIKE CONCAT('%', #{qEscaped}, '%') ESCAPE '!')
+            </if>
+        </where>
+    </sql>
+
+    <select id="findActionRuns" resultMap="ActionRunResultMap">
+        SELECT r.* FROM action_run r
+        LEFT JOIN action_type t ON t.project_id = r.project_id AND t.id = r.action_type_id
+        <include refid="ActionRunsFilter"/>
+        ORDER BY r.created_at DESC, r.id ASC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countActionRuns" resultType="long">
+        SELECT COUNT(*) FROM action_run r
+        LEFT JOIN action_type t ON t.project_id = r.project_id AND t.id = r.action_type_id
+        <include refid="ActionRunsFilter"/>
+    </select>
+
+    <update id="finishActionRun">
+        UPDATE action_run
+        SET status = #{status}, stats_json = #{statsJson}, error_code = #{errorCode},
+            error_message = #{errorMessage}, finished_at = #{finishedAt}
+        WHERE project_id = #{projectId} AND id = #{id}
+    </update>
+
+    <insert id="insertActionRunObjectResult" parameterType="com.mgdaas.whartonto.action.model.ActionRunObjectResult">
+        INSERT INTO action_run_object_result (
+            id, project_id, action_run_id, object_id, status, error_code, error_message, applied_edit_count, created_at
+        ) VALUES (
+            #{id}, #{projectId}, #{actionRunId}, #{objectId}, #{status}, #{errorCode}, #{errorMessage},
+            #{appliedEditCount}, #{createdAt}
+        )
+    </insert>
+
+    <select id="findActionRunObjectResults" resultMap="ActionRunObjectResultResultMap">
+        SELECT * FROM action_run_object_result
+        WHERE project_id = #{projectId} AND action_run_id = #{actionRunId}
+        ORDER BY created_at ASC, id ASC
+    </select>
+
+    <!-- ===== Object Property Edit ===== -->
+
+    <insert id="insertObjectPropertyEdit" parameterType="com.mgdaas.whartonto.action.model.ObjectPropertyEdit">
+        INSERT INTO object_property_edit (
+            id, project_id, object_id, property_id, property_code, action_run_id, value_json,
+            status, applied_object_version, created_at
+        ) VALUES (
+            #{id}, #{projectId}, #{objectId}, #{propertyId}, #{propertyCode}, #{actionRunId}, #{valueJson},
+            #{status}, #{appliedObjectVersion}, #{createdAt}
+        )
+    </insert>
+
+    <select id="findActiveObjectPropertyEdits" resultMap="ObjectPropertyEditResultMap">
+        SELECT * FROM object_property_edit
+        WHERE project_id = #{projectId} AND object_id = #{objectId} AND status = 'ACTIVE'
+        ORDER BY created_at ASC, id ASC
+    </select>
+
+    <select id="findObjectPropertyEditsByRun" resultMap="ObjectPropertyEditResultMap">
+        SELECT * FROM object_property_edit
+        WHERE project_id = #{projectId} AND action_run_id = #{actionRunId}
+        ORDER BY created_at ASC, id ASC
+    </select>
+
+    <select id="findObjectIdsByRunEdits" resultType="java.util.UUID">
+        SELECT DISTINCT object_id FROM object_property_edit
+        WHERE project_id = #{projectId} AND action_run_id = #{actionRunId} AND status = 'ACTIVE'
+    </select>
+
+    <update id="markObjectPropertyEditsReverted">
+        UPDATE object_property_edit
+        SET status = 'REVERTED', reverted_at = #{revertedAt}
+        WHERE project_id = #{projectId} AND action_run_id = #{actionRunId} AND status = 'ACTIVE'
+    </update>
+
+    <update id="markObjectPropertyEditsRevertedForObjects">
+        UPDATE object_property_edit
+        SET status = 'REVERTED', reverted_at = #{revertedAt}
+        WHERE project_id = #{projectId} AND action_run_id = #{actionRunId} AND status = 'ACTIVE'
+        AND object_id IN
+        <foreach collection="objectIds" item="objectId" open="(" separator="," close=")">
+            #{objectId}
+        </foreach>
+    </update>
+
+    <!-- ===== Action Side Effect ===== -->
+
+    <insert id="insertActionSideEffect" parameterType="com.mgdaas.whartonto.action.model.ActionSideEffect">
+        INSERT INTO action_side_effect (
+            id, project_id, action_run_id, delivery_type, payload_json, status, attempts, max_attempts,
+            next_attempt_at, lease_owner, lease_until, last_error, dispatched_at, created_at
+        ) VALUES (
+            #{id}, #{projectId}, #{actionRunId}, #{deliveryType}, #{payloadJson}, #{status}, #{attempts},
+            #{maxAttempts}, #{nextAttemptAt}, #{leaseOwner}, #{leaseUntil}, #{lastError}, #{dispatchedAt}, #{createdAt}
+        )
+    </insert>
+
+    <select id="findActionSideEffectsByRun" resultMap="ActionSideEffectResultMap">
+        SELECT * FROM action_side_effect
+        WHERE project_id = #{projectId} AND action_run_id = #{actionRunId}
+        ORDER BY created_at ASC, id ASC
+    </select>
+
+    <select id="findActionSideEffect" resultMap="ActionSideEffectResultMap">
+        SELECT * FROM action_side_effect WHERE project_id = #{projectId} AND id = #{id}
+    </select>
+
+    <select id="findDueActionSideEffects" resultMap="ActionSideEffectResultMap">
+        SELECT * FROM action_side_effect
+        WHERE status IN ('PENDING', 'FAILED') AND next_attempt_at &lt;= #{now}
+        ORDER BY next_attempt_at ASC, created_at ASC
+        LIMIT #{limit}
+    </select>
+
+    <update id="claimActionSideEffects">
+        UPDATE action_side_effect
+        SET lease_owner = #{owner}, lease_until = #{leaseUntil}
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <update id="completeActionSideEffect">
+        UPDATE action_side_effect
+        SET status = #{status}, dispatched_at = #{dispatchedAt}, last_error = #{lastError},
+            lease_owner = NULL, lease_until = NULL
+        WHERE project_id = #{projectId} AND id = #{id}
+    </update>
+
+    <update id="failActionSideEffect">
+        UPDATE action_side_effect
+        SET attempts = #{attempts}, status = #{status}, next_attempt_at = #{nextAttemptAt},
+            last_error = #{lastError}, lease_owner = NULL, lease_until = NULL
+        WHERE project_id = #{projectId} AND id = #{id}
+    </update>
+
+    <update id="resetActionSideEffect">
+        UPDATE action_side_effect
+        SET status = 'PENDING', next_attempt_at = now(), lease_owner = NULL, lease_until = NULL
+        WHERE project_id = #{projectId} AND id = #{id} AND status = 'DEAD'
+    </update>
+
+    <!-- FK link resolution: INCOMING mappings whose source field code equals the edited
+         property code, on link types whose target type is the FK-holding object type. -->
+    <resultMap id="OntologyLinkMappingResultMap" type="com.mgdaas.whartonto.integration.model.OntologyLinkMapping">
+        <id property="id" column="id"/>
+        <result property="projectId" column="project_id"/>
+        <result property="mappingId" column="mapping_id"/>
+        <result property="linkTypeId" column="link_type_id"/>
+        <result property="sourceFieldId" column="source_field_id"/>
+        <result property="direction" column="direction"/>
+        <result property="referencedObjectTypeId" column="referenced_object_type_id"/>
+        <result property="referencedIdentityPropertyId" column="referenced_identity_property_id"/>
+        <result property="orphanPolicy" column="orphan_policy"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <select id="findIncomingLinkMappingsForProperty" resultMap="OntologyLinkMappingResultMap">
+        SELECT lm.id, lm.project_id, lm.mapping_id, lm.link_type_id, lm.source_field_id,
+               lm.direction, lm.referenced_object_type_id, lm.referenced_identity_property_id,
+               lm.orphan_policy, lm.created_at
+        FROM ontology_link_mapping lm
+        JOIN ontology_link_type lt ON lt.id = lm.link_type_id AND lt.project_id = lm.project_id
+        JOIN data_field df ON df.id = lm.source_field_id
+        WHERE lm.project_id = #{projectId}
+          AND lm.direction = 'INCOMING'
+          AND lt.target_object_type_id = #{fkHolderObjectTypeId}
+          AND df.code = #{fkPropertyCode}
+    </select>
+
+</mapper>

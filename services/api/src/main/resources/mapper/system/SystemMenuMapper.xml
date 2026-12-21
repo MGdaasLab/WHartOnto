@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.system.mapper.SystemMenuMapper">
+    <resultMap id="SystemMenuItemResultMap" type="com.mgdaas.whartonto.system.model.MenuItem">
+        <id property="id" column="id"/>
+        <result property="itemKey" column="item_key"/>
+        <result property="label" column="label"/>
+        <result property="path" column="path"/>
+        <result property="icon" column="icon"/>
+        <result property="iconKey" column="icon_key"/>
+        <result property="groupKey" column="group_key"/>
+        <result property="groupLabel" column="group_label"/>
+        <result property="groupSortOrder" column="group_sort_order"/>
+        <result property="enabled" column="enabled"/>
+        <result property="fixed" column="fixed"/>
+        <result property="sortOrder" column="sort_order"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="findMenuItems" resultMap="SystemMenuItemResultMap">
+        SELECT *
+        FROM system_menu_item
+        ORDER BY group_sort_order ASC, sort_order ASC, item_key ASC
+    </select>
+
+    <delete id="deleteMenuItems">
+        DELETE FROM system_menu_item
+    </delete>
+
+    <insert id="insertMenuItem">
+        INSERT INTO system_menu_item (
+            id, item_key, label, path, icon, icon_key,
+            group_key, group_label, group_sort_order,
+            enabled, fixed, sort_order, created_at, updated_at
+        )
+        VALUES (
+            #{id}, #{itemKey}, #{label}, #{path}, #{icon}, #{iconKey},
+            #{groupKey}, #{groupLabel}, #{groupSortOrder},
+            #{enabled}, #{fixed}, #{sortOrder}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+</mapper>

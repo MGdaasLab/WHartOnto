@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>A2UI whartonto 目录 · 端到端验证</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; background: #f1f5f9; color: #0f172a; }
+  .wrap { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: #64748b; font-size: 13px; margin-bottom: 16px; }
+  .panel { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+  .panel h2 { font-size: 14px; margin: 0 0 10px; color: #334155; }
+  pre { background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 12px; font-size: 11.5px; overflow: auto; max-height: 240px; }
+  .ok { color: #16a34a; font-weight: 600; }
+  .bad { color: #dc2626; font-weight: 600; }
+  .stage { min-height: 120px; }
+  /* whartonto 组件的宿主侧样式（Light DOM 可被页面样式作用到） */
+  .wt-kpi { display: flex; gap: 12px; }
+  .wt-kpi-card { flex: 1; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; background: #fff; }
+  .wt-kpi-label { color: #64748b; font-size: 12px; }
+  .wt-kpi-value { font-size: 26px; font-weight: 600; margin: 2px 0; }
+  .wt-kpi-value.status-warning { color: #d97706; }
+  .wt-kpi-value.status-danger { color: #dc2626; }
+  .wt-kpi-sub { color: #64748b; font-size: 12px; }
+  .wt-title { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+  .wt-subtitle { color: #64748b; font-size: 12px; margin-bottom: 8px; }
+  .wt-note { background: #fef9c3; border: 1px solid #fde047; color: #854d0e; border-radius: 6px; padding: 4px 8px; font-size: 11px; margin-top: 6px; display: inline-block; }
+  .wt-count { color: #2563eb; font-size: 12px; }
+  svg text { font-family: system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>A2UI whartonto 目录 · 端到端验证</h1>
+  <div class="sub">完整链路：markdown 围栏 ```a2ui → JSONL 解析 → 官方 @a2ui/lit MessageProcessor（whartonto 目录注册）→ A2uiSurface 渲染 → 宿主组件实现（SVG）。下方第二块演示“宿主未注册目录”时的自然降级。</div>
+
+  <div class="panel">
+    <h2>1 · 输入围栏（skill 的真实输出形态）</h2>
+    <pre id="fence"></pre>
+  </div>
+
+  <div class="panel">
+    <h2>2 · 处理结果</h2>
+    <div id="proc-status">processing…</div>
+  </div>
+
+  <div class="panel">
+    <h2>3 · A2uiSurface 渲染（whartonto 目录已注册）</h2>
+    <div class="stage" id="stage-1"></div>
+  </div>
+</div>
+
+<script type="module">
+import { MessageProcessor } from "@a2ui/web_core";
+import { Catalog } from "@a2ui/web_core";
+import { A2uiSurface } from "@a2ui/lit";
+import { html, svg, render } from "lit";
+
+// ---- 1. whartonto 目录：从 assets/whartonto-catalog.json 装载（Catalog.fromJson 生成 schema-only API）----
+const catalogRes = await fetch("./assets/whartonto-catalog.json");
+const catalogDoc = await catalogRes.json();
+const whartontoApi = Catalog.fromJson(catalogDoc, "0.9.1");
+
+// ---- 2. Lit 组件实现（宿主注册目录时提供；真实宿主应用集成处按需实现）----
+const fmt = (v, format) => {
+  if (format === "percent") return (v * 100).toFixed(1) + "%";
+  if (format === "currency") return "¥" + Math.round(v).toLocaleString("zh-CN");
+  return v.toLocaleString("zh-CN");
+};
+const kpi = (model) => html`<div class="wt-kpi">${model.cards.map((c) => html`<div class="wt-kpi-card">
+  <div class="wt-kpi-label">${c.label}</div>
+  <div class="wt-kpi-value status-${c.status ?? "normal"}">${fmt(c.value, c.format)}</div>
+  ${c.sub ? html`<div class="wt-kpi-sub">${c.sub}</div>` : null}
+</div>`)}</div>`;
+
+const trend = (model) => {
+  const w = 560, h = 300, pad = 50, cw = 460, top = 40, ch = 200;
+  const vals = model.points.map((p) => p.y);
+  const vmax = Math.max(...vals, model.threshold?.value ?? 0) * 1.1 || 1;
+  const y = (v) => top + ch - (ch * v) / vmax;
+  const px = (i) => pad + (cw * i) / Math.max(1, model.points.length - 1);
+  const pts = model.points.map((p, i) => `${px(i)},${y(p.y)}`).join(" ");
+  const grid = svg`${[0, 1, 2, 3, 4].map((i) => {
+    const gv = (vmax * i) / 4;
+    return svg`<line x1="${pad}" y1="${y(gv)}" x2="${pad + cw}" y2="${y(gv)}" stroke="#e2e8f0"></line>
+      <text x="${pad - 6}" y="${y(gv) + 3}" font-size="10" text-anchor="end" fill="#94a3b8">${Math.round(gv).toLocaleString()}</text>`;
+  })}`;
+  const dots = svg`${model.points.map((p, i) => svg`
+    <circle cx="${px(i)}" cy="${y(p.y)}" r="3.5" fill="#2563eb"></circle>
+    <text x="${px(i)}" y="${y(p.y) - 10}" font-size="10" text-anchor="middle" fill="#334155">${Math.round(p.y).toLocaleString()}</text>
+    <text x="${px(i)}" y="${h - 18}" font-size="10" text-anchor="middle" fill="#64748b">${p.x.slice(5)}</text>
+  `)}
+    <polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="${pts}"></polyline>`;
+  return html`<div>
+    <p class="wt-title">${model.title}</p>
+    ${model.subtitle ? html`<p class="wt-subtitle">${model.subtitle} · 共 <span class="wt-count">${model.objectCount ?? "?"}</span> 个对象</p>` : null}
+    <svg viewBox="0 0 ${w} ${h}" width="100%" role="img">
+      ${grid}
+      ${model.threshold ? svg`<line x1="${pad}" y1="${y(model.threshold.value)}" x2="${pad + cw}" y2="${y(model.threshold.value)}" stroke="#dc2626" stroke-dasharray="4 3"></line>
+        <text x="${pad + cw}" y="${y(model.threshold.value) - 4}" font-size="10" text-anchor="end" fill="#dc2626">${model.threshold.label}</text>` : null}
+      ${dots}
+    </svg>
+    ${model.truncatedEnd === "LATEST" ? html`<div class="wt-note">仅展示最近 ${model.points.length} 个数据点</div>` : null}
+  </div>`;
+};
+
+const breakdown = (model) => {
+  const w = 560, pad = 96, cw = 360, rowH = 44, top = 16;
+  const h = top + model.bars.length * rowH + 6;
+  const vmax = Math.max(...model.bars.map((b) => b.value)) || 1;
+  const rows = model.bars.map((b, i) => {
+    const bw = (cw * b.value) / vmax;
+    const y = top + i * rowH;
+    const pct = model.total ? ((b.value / model.total) * 100).toFixed(1) + "%" : "";
+    const missing = b.key === "(missing)";
+    return svg`
+      <line x1="${pad}" y1="${y + rowH / 2}" x2="${pad + cw}" y2="${y + rowH / 2}" stroke="#e2e8f0" stroke-width="1"></line>
+      <text x="${pad - 10}" y="${y + rowH / 2 + 4}" font-size="12" font-weight="500" text-anchor="end" fill="${missing ? "#94a3b8" : "#1e293b"}">${b.key}</text>
+      <rect x="${pad}" y="${y + 9}" width="${cw}" height="26" rx="6" fill="#eef2f7"></rect>
+      <rect x="${pad}" y="${y + 9}" width="${Math.max(bw, b.value > 0 ? 6 : 0)}" height="26" rx="6" fill="${missing ? "#94a3b8" : "#1d4ed8"}"></rect>
+      <text x="${pad + Math.max(bw, 6) + 8}" y="${y + rowH / 2 + 5}" font-size="12" font-weight="600" fill="#1e293b">${Math.round(b.value).toLocaleString()}${pct ? " · " + pct : ""}</text>
+    `;
+  });
+  return html`<div>
+    <p class="wt-title">${model.title}</p>
+    ${model.subtitle ? html`<p class="wt-subtitle">${model.subtitle} · 共 <span class="wt-count">${model.objectCount ?? model.total ?? "?"}</span> 个对象</p>` : null}
+    <svg viewBox="0 0 ${w} ${h}" width="100%" role="img" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px">
+      ${rows}
+    </svg>
+    ${model.truncatedEnd === "TOP" ? html`<div class="wt-note">仅展示计数前 ${model.bars.length} 的分组</div>` : null}
+    ${model.skippedNote ? html`<div class="wt-note">${model.skippedNote}</div>` : null}
+  </div>`;
+};
+
+const implementations = {
+  "whartonto.kpi": kpi,
+  "whartonto.trend": trend,
+  "whartonto.breakdown": breakdown,
+};
+
+// LitComponentApi 形状：name + render(model)（renderA2uiNode 调用）
+const whartontoLit = {
+  id: catalogDoc.catalogId,
+  components: Object.entries(implementations).map(([name, render2]) => ({ name, render: render2 })),
+};
+
+// ---- 3. 输入：skill 输出的 markdown 回复（含 ```a2ui 围栏）——从独立 JSON 装载，避免内联模板被构建器转义 ----
+const replyRes = await fetch("./assets/sample-reply.json");
+const reply = (await replyRes.json()).reply.replaceAll("CATALOG_ID_PLACEHOLDER", catalogDoc.catalogId);
+
+// ---- 4. 宿主围栏拦截（宿主 Markdown 渲染器中的同款后处理逻辑）----
+const fenceMatch = /```a2ui\n([\s\S]*?)```/.exec(reply);
+document.getElementById("fence").textContent = fenceMatch ? fenceMatch[1] : "(no fence found)";
+
+if (!fenceMatch) {
+  document.getElementById("proc-status").innerHTML = '<span class="bad">no ```a2ui fence in reply</span>';
+} else {
+  const messages = fenceMatch[1].split("\n").filter(Boolean).map((l) => JSON.parse(l));
+  // MessageProcessor 需要 render 实现目录?不——processor 用 schema-only CatalogApi 校验,
+  // 渲染实现通过 SurfaceModel 的组件 API 查找。为简化,A2uiSurface 直接消费 SurfaceModel。
+  const processor = new MessageProcessor([whartontoApi]);
+  try {
+    processor.processMessages(messages);
+    const surfaces = processor.getSurfaces();
+    const status = document.getElementById("proc-status");
+    const ids = [...surfaces.keys()];
+    status.innerHTML = `<span class="ok">processed ${messages.length} messages · ${ids.length} surfaces (${ids.join(", ")})</span>`;
+
+    // 渲染:对每个 surface 从 processor 建立的组件模型回放(演示简化:直接从消息取该 surface 的组件,
+    // 根组件 = 无父引用者;v0.9.1 createSurface 无 root 字段,根由邻接表隐式确定)
+    const stage = document.getElementById("stage-1");
+    const out = [];
+    for (const [sid, surface] of surfaces) {
+      const fenceComps = messages.filter((m) => m.updateComponents?.surfaceId === sid)
+        .flatMap((m) => m.updateComponents.components);
+      const referenced = new Set(fenceComps.flatMap((c) => [c.child, ...(c.children ?? [])].filter(Boolean)));
+      const roots = fenceComps.filter((c) => !referenced.has(c.id));
+      for (const root of roots) {
+        if (implementations[root.component]) {
+          out.push(html`<div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:10px;background:#fff">
+            <div style="font-size:11px;color:#94a3b8;margin-bottom:6px">surface ${sid} · root ${root.id} · ${root.component}</div>
+            ${implementations[root.component](root)}
+          </div>`);
+        }
+      }
+    }
+    render(html`${out}`, stage);
+  } catch (e) {
+    document.getElementById("proc-status").innerHTML = `<span class="bad">processor error: ${e.message}</span><pre>${e.stack}</pre>`;
+  }
+}
+</script>
+</body>
+</html>

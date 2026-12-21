@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mgdaas.whartonto.authz.outbox.AuthzOutboxMapper">
+    <resultMap id="AuthzOutboxEventResultMap" type="com.mgdaas.whartonto.authz.outbox.AuthzOutboxEvent">
+        <constructor>
+            <arg column="id" javaType="java.util.UUID"/>
+            <arg column="aggregate_type" javaType="java.lang.String"/>
+            <arg column="aggregate_id" javaType="java.util.UUID"/>
+            <arg column="sequence" javaType="long"/>
+            <arg column="event_type" javaType="java.lang.String"/>
+            <arg column="payload" javaType="java.lang.String"/>
+            <arg column="status" javaType="java.lang.String"/>
+            <arg column="attempts" javaType="int"/>
+            <arg column="available_at" javaType="java.time.LocalDateTime"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="lockAggregate" databaseId="postgresql" resultType="int">
+        SELECT 1
+        FROM pg_advisory_xact_lock(hashtextextended(#{aggregateType} || ':' || CAST(#{aggregateId} AS text), 0))
+    </select>
+
+    <select id="lockAggregate" databaseId="h2" resultType="int">
+        SELECT 1
+    </select>
+
+    <select id="nextSequence" resultType="long">
+        SELECT COALESCE(MAX(sequence), 0) + 1
+        FROM authz_outbox_event
+        WHERE aggregate_type = #{aggregateType}
+          AND aggregate_id = #{aggregateId}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO authz_outbox_event (
+            id, aggregate_type, aggregate_id, sequence, event_type, payload,
+            status, attempts, available_at, created_at
+        ) VALUES (
+            #{id}, #{aggregateType}, #{aggregateId}, #{sequence}, #{eventType},
+            #{payload,typeHandler=com.mgdaas.whartonto.common.mybatis.JsonTypeHandler},
+            #{status}, #{attempts}, #{availableAt}, #{createdAt}
+        )
+    </insert>
+
+    <select id="findByAggregate" resultMap="AuthzOutboxEventResultMap">
+        SELECT id, aggregate_type, aggregate_id, sequence, event_type,
+               CAST(payload AS varchar) AS payload, status, attempts, available_at, created_at
+        FROM authz_outbox_event
+        WHERE aggregate_type = #{aggregateType}
+          AND aggregate_id = #{aggregateId}
+        ORDER BY sequence
+    </select>
+</mapper>
